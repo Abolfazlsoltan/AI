@@ -35,6 +35,6 @@ const adaptiveIcon = `<?xml version="1.0" encoding="utf-8"?>
 `;
 await writeFile(resolve(adaptiveDir, "ic_launcher.xml"), adaptiveIcon, "utf8");
 await writeFile(resolve(adaptiveDir, "ic_launcher_round.xml"), adaptiveIcon, "utf8");
-await writeFile(resolve(valuesDir, "ic_launcher_colors.xml"), `<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#171824</color></resources>\n`, "utf8");
+await writeFile(resolve(valuesDir, "ic_launcher_background.xml"), `<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#171824</color></resources>\n`, "utf8");
 
 console.log("Generated Nava AI launcher icons for Android densities and adaptive launchers.");
