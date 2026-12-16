@@ -5,6 +5,7 @@
   "description": "Nava AI Android wrapper build configuration",
   "scripts": {
     "prepare:web": "node scripts/prepare-web.mjs",
-    "configure:android": "node scripts/configure-android.mjs"
+    "configure:android": "node scripts/configure-android.mjs",
+    "validate:release": "node scripts/validate-release-metadata.mjs"
   }
 }
