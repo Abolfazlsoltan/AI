@@ -1,6 +1,8 @@
 import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, clearAllChats } from "./db.js";
 import { listGeminiModels, streamGemini } from "./gemini.js";
 const $ = (s) => document.querySelector(s);
+const APP_VERSION = "1.2.0";
+const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
 const defaults = {provider:"auto",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-2.5-flash",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
 const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
@@ -146,6 +148,37 @@ async function submit(text,retry=false){
 function resizePrompt(){const el=$("#prompt-input");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,180)+"px";}
 async function regenerate(id){if(state.streaming)return;const at=state.chat.messages.findIndex(m=>m.id===id);if(at<0||state.chat.messages[at].role!=="assistant")return;state.chat.messages=state.chat.messages.slice(0,at);if(!state.chat.messages.some(m=>m.role==="user"))return;await saveChat();await submit("",true);}
 function exportChat(){if(!state.chat?.messages?.length){toast("گفتگویی برای خروجی گرفتن وجود ندارد.",true);return;}const text="# "+state.chat.title+"\n\n"+state.chat.messages.map(m=>"## "+(m.role==="user"?"شما":"Nava AI")+"\n\n"+m.content+(m.attachments?.length?"\n\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، "):"")).join("\n\n---\n\n");const url=URL.createObjectURL(new Blob([text],{type:"text/markdown;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=(state.chat.title||"nava-chat").replace(/[\\/:*?"<>|]/g,"-")+".md";a.click();URL.revokeObjectURL(url);toast("فایل گفتگو آماده شد.");}
+function compareVersions(a,b){
+ const aa=String(a||"0").split(".").map(x=>Number.parseInt(x,10)||0),bb=String(b||"0").split(".").map(x=>Number.parseInt(x,10)||0);
+ for(let i=0;i<3;i++){if((aa[i]||0)>(bb[i]||0))return 1;if((aa[i]||0)<(bb[i]||0))return -1;}return 0;
+}
+async function checkForUpdates(silent=false){
+ const status=$("#update-status"),button=$("#open-update-release"),current=$("#app-version-display");
+ if(current)current.textContent=APP_VERSION;
+ if(status){status.textContent="در حال بررسی نسخهٔ منتشرشده…";status.classList.remove("error");}
+ if(button)button.hidden=true;
+ try{
+  const response=await fetch(LATEST_RELEASE_API+"?check="+Date.now(),{headers:{Accept:"application/vnd.github+json"},cache:"no-store"});
+  if(!response.ok)throw new Error(response.status===404?"هنوز نسخهٔ قابل‌دریافتی منتشر نشده است.":"بررسی نسخه ناموفق بود (کد "+response.status+").");
+  const release=await response.json();
+  const match=String(release.name||"").match(/v(\d+\.\d+\.\d+)/i);
+  if(!match)throw new Error("اطلاعات نسخهٔ انتشار معتبر نیست.");
+  const latestVersion=match[1],apk=Array.isArray(release.assets)?release.assets.find(a=>a.name==="Nava-AI.apk"):null;
+  if(compareVersions(latestVersion,APP_VERSION)>0){
+   if(status)status.textContent="نسخهٔ "+latestVersion+" آمادهٔ دریافت است. نسخهٔ نصب‌شده: "+APP_VERSION;
+   if(button){button.hidden=false;button.dataset.url=release.html_url||"https://github.com/Abolfazlsoltan/AI/releases/latest";}
+   if(!silent)toast("نسخهٔ جدید Nava AI ("+latestVersion+") منتشر شده است.");
+   return {available:true,version:latestVersion,url:apk?.browser_download_url||release.html_url};
+  }
+  if(status)status.textContent="برنامه به‌روز است؛ نسخهٔ نصب‌شده "+APP_VERSION+" · آخرین نسخه "+latestVersion;
+  if(!silent)toast("Nava AI به‌روز است.");
+  return {available:false,version:latestVersion};
+ }catch(error){
+  if(status){status.textContent=error.message||"ارتباط با سرور نسخه ناموفق بود.";status.classList.add("error");}
+  if(!silent)toast(error.message||"بررسی به‌روزرسانی ناموفق بود.",true);
+  return {available:null,error};
+ }
+}
 function openSettings(tab="connection"){fillForm();switchTab(tab);const d=$("#settings-dialog");if(!d.open)d.showModal();}
 function closeSettings(){$("#settings-dialog").close();}
 function switchTab(name){document.querySelectorAll(".settings-tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on));});document.querySelectorAll(".settings-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));}
@@ -184,6 +217,7 @@ async function init(){
  state.settings={...defaults,...await getSettings()};applyTheme(state.settings.theme);state.chats=await getAllChats();
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
  fillForm();connectionUI();
+ checkForUpdates(true).then(result=>{if(result.available)toast("نسخهٔ جدید Nava AI آماده است؛ از تنظیمات برنامه آن را دریافت کن.");});
  if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
 }
 $("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(!state.streaming)submit($("#prompt-input").value);});
@@ -199,6 +233,8 @@ $("#stop-button").addEventListener("click",stop);$("#export-chat").addEventListe
 $("#top-settings").addEventListener("click",()=>openSettings());$("#open-settings").addEventListener("click",()=>openSettings());$("#connection-settings").addEventListener("click",()=>openSettings());$("#close-settings").addEventListener("click",closeSettings);
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
 document.querySelectorAll(".settings-tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+$("#check-updates").addEventListener("click",()=>checkForUpdates(false));
+$("#open-update-release").addEventListener("click",()=>{const url=$("#open-update-release").dataset.url||"https://github.com/Abolfazlsoltan/AI/releases/latest";window.open(url,"_blank","noopener");});
 $("#provider-select").addEventListener("change",providerOptions);$("#connection-mode").addEventListener("change",connectionModeOptions);$("#api-key").addEventListener("input",connectionModeOptions);
 $("#refresh-models").addEventListener("click",fetchModels);$("#test-connection").addEventListener("click",testConnection);$("#save-settings").addEventListener("click",saveSettings);
 $("#toggle-key").addEventListener("click",()=>{const el=$("#api-key");el.type=el.type==="password"?"text":"password";$("#toggle-key").textContent=el.type==="password"?"نمایش":"مخفی";});
