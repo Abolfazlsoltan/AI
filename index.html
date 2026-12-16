@@ -171,8 +171,10 @@
 
       <section class="settings-panel active" data-panel="connection">
         <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"/></svg></span><div><h3>موتور هوش مصنوعی</h3><p>بین سرویس ابری و اجرای محلی جابه‌جا شو.</p></div></div>
-        <label class="field-label" for="provider-select">انتخاب موتور</label>
+        <label class="field-label" for="provider-select">موتور هوش مصنوعی</label>
+        <p class="field-help">در حالت خودکار، برنامه موتورهای در دسترس را خودش بررسی می‌کند و هنگام خطا به گزینهٔ بعدی می‌رود.</p>
         <select class="field-control" id="provider-select">
+          <option value="auto">انتخاب خودکار و جابه‌جایی هوشمند</option>
           <option value="gemini">Google Gemini · ابری</option>
           <option value="puter">Puter.js · بدون کلید شخصی</option>
           <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
