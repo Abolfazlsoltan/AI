@@ -20,3 +20,10 @@
 .code-copy:hover{background:rgba(255,255,255,.08)}
 .message-content hr{border:0;border-top:1px solid var(--border);margin:18px 0}
 .message-content del{opacity:.7}
+
+/* Message actions appear only after tapping a message; disable Android's native selection/callout. */
+.message-tools{display:none;opacity:1}
+.message.selected .message-tools{display:flex}
+.message-content{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.message.selected .message-tools button{width:32px;height:30px;border:1px solid var(--border);background:var(--panel-2)}
+.message-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
