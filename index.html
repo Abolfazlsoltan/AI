@@ -181,6 +181,11 @@
           <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
           <option value="llmf">llmf · سرور محلی Termux</option>
         </select>
+        <div class="data-card puter-account-card">
+          <div><strong>وضعیت حساب Puter</strong><small id="puter-auth-status" role="status">در حال آماده‌سازی سرویس Puter…</small></div>
+          <button class="outline-button" type="button" id="puter-sign-in" disabled>ورود به Puter</button>
+        </div>
+        <p class="field-help">ورود Puter فقط با زدن همین دکمه آغاز می‌شود؛ هنگام ارسال پیام، برنامه خودش پنجره یا وب‌سایت ورود را باز نمی‌کند.</p>
         <div id="gemini-options">
         <label class="field-label" for="connection-mode">روش اتصال Gemini</label>
         <select class="field-control" id="connection-mode">
@@ -209,7 +214,7 @@
         </div>
         <div id="puter-options" hidden>
           <label class="field-label" for="puter-model">مدل Puter</label>
-          <input class="field-control" id="puter-model" type="text" value="gemini-2.5-flash" spellcheck="false">
+          <input class="field-control" id="puter-model" type="text" value="gemini-3.5-flash-lite" spellcheck="false">
           <p class="field-help">Puter.js بدون API Key شخصی کار می‌کند، اما هزینه و سهمیه به مدل و حساب Puter وابسته است؛ رایگان یا نامحدود بودن تضمین نمی‌شود. اولین استفاده ممکن است ورود به Puter را لازم داشته باشد.</p>
           <a class="external-link" href="https://docs.puter.com/AI/chat/" target="_blank" rel="noopener noreferrer">راهنمای Puter AI ↗</a>
         </div>
