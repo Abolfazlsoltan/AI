@@ -166,6 +166,7 @@
       <div class="settings-tabs" role="tablist">
         <button class="settings-tab active" data-tab="connection" role="tab" aria-selected="true">اتصال هوش مصنوعی</button>
         <button class="settings-tab" data-tab="personal" role="tab" aria-selected="false">شخصی‌سازی</button>
+        <button class="settings-tab" data-tab="app" role="tab" aria-selected="false">برنامه و به‌روزرسانی</button>
         <button class="settings-tab" data-tab="data" role="tab" aria-selected="false">داده‌ها</button>
       </div>
 
@@ -250,6 +251,21 @@
         <p class="field-help">این دستورالعمل به‌عنوان راهنمای مکالمه به Gemini ارسال می‌شود.</p>
       </section>
 
+      <section class="settings-panel" data-panel="app">
+        <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 6h6M10 18h4"/></svg></span><div><h3>نسخه و به‌روزرسانی</h3><p>نسخهٔ فعلی و نسخهٔ منتشرشده را بررسی کن.</p></div></div>
+        <div class="data-card">
+          <div><strong>Nava AI <span id="app-version-display">1.2.0</span></strong><small id="update-status" role="status">برای بررسی آخرین نسخه، دکمهٔ بررسی را بزن.</small></div>
+          <button class="outline-button" type="button" id="check-updates">بررسی</button>
+        </div>
+        <button class="primary-button" type="button" id="open-update-release" hidden>مشاهده و دریافت نسخهٔ جدید</button>
+        <p class="field-help">برنامه هنگام اجرا نیز نسخهٔ منتشرشده را بررسی می‌کند. نصب APK جدید نیازمند تأیید خودت در Android است؛ اندروید اجازهٔ نصب بی‌صدای برنامه از داخل خودش را نمی‌دهد. برای دریافت نسخهٔ جدید، صفحهٔ انتشار را باز کن و فایل APK را نصب کن.</p>
+        <div class="data-card">
+          <div><strong>وضعیت حساب کاربری</strong><small>این نسخه فعلاً محلی است و ورود واقعی با شماره موبایل/کد پیامکی یا همگام‌سازی ابری فعال نشده است.</small></div>
+        </div>
+        <p class="field-help">ورود پیامکی به پروژهٔ احراز هویت و سرویس ارسال SMS نیاز دارد. تا زمان افزودن پیکربندی واقعی آن سرویس، برنامه هیچ کد تأیید یا ورود ساختگی نمایش نمی‌دهد.</p>
+        <a class="external-link" href="https://github.com/Abolfazlsoltan/AI/releases/latest" target="_blank" rel="noopener noreferrer">صفحهٔ آخرین نسخه‌ها در GitHub ↗</a>
+      </section>
+
       <section class="settings-panel" data-panel="data">
         <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5m-16 7v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>حافظهٔ محلی</h3><p>گفتگوها فقط در همین مرورگر ذخیره می‌شوند.</p></div></div>
         <div class="data-card"><div><strong>خروجی گرفتن از گفتگو</strong><small>گفتگوی باز را به فایل Markdown تبدیل کن.</small></div><button class="outline-button" type="button" id="export-from-settings">دریافت فایل</button></div>
@@ -257,7 +273,7 @@
         <p class="field-help">حساب کاربری و همگام‌سازی ابری در این نسخه وجود ندارد. حذف داده‌های سایت از تنظیمات مرورگر نیز تاریخچه و کلید ذخیره‌شده را پاک می‌کند.</p>
       </section>
 
-      <footer class="settings-footer"><span>Nava AI · نسخهٔ 1.0</span><span>ساخته‌شده برای گفتگوی بهتر</span></footer>
+      <footer class="settings-footer"><span>Nava AI · نسخهٔ 1.2.0</span><span>ساخته‌شده برای گفتگوی بهتر</span></footer>
     </div>
   </dialog>
 
