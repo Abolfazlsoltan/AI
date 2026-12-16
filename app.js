@@ -228,14 +228,13 @@ async function submit(text,retry=false){
 function resizePrompt(){const el=$("#prompt-input");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,180)+"px";}
 async function editMessage(id){
  if(state.streaming)return;
- const at=state.chat.messages.findIndex(m=>m.id===id);
- if(at<0||state.chat.messages[at].role!=="user")return;
- const message=state.chat.messages[at];
+ const message=state.chat?.messages?.find(m=>m.id===id&&m.role==="user");
+ if(!message)return;
  state.editingMessageId=id;
  state.attachments=(message.attachments||[]).map(file=>({...file}));
  $("#prompt-input").value=message.content||"";
  drawAttachments();resizePrompt();$("#prompt-input").focus();
- toast("پیام برای ویرایش آماده شد؛ پس از ارسال، پاسخ‌های بعد از آن بازسازی می‌شوند.");
+ toast("پیام را ویرایش کن و دوباره ارسال را بزن؛ پاسخ‌های بعد از آن بازسازی می‌شوند.");
 }
 async function copyText(value){
  const text=String(value||"");
@@ -336,15 +335,16 @@ $("#history-search").addEventListener("input",e=>historyUI(e.target.value));
 $("#messages").addEventListener("click",async e=>{
  const b=e.target.closest("[data-action]");
  if(b){
-  if(b.dataset.action==="copy-code"){try{await navigator.clipboard.writeText(b.closest("pre")?.querySelector("code")?.textContent||"");toast("کد کپی شد.");}catch{toast("کپی ممکن نشد.",true);}return;}
+  if(b.dataset.action==="copy-code"){try{await copyText(b.closest("pre")?.querySelector("code")?.textContent||"");toast("کد کپی شد.");}catch(error){toast(error.message,true);}return;}
   const m=state.chat?.messages?.find(x=>x.id===b.dataset.messageId);if(!m)return;
-  if(b.dataset.action==="copy"){try{await navigator.clipboard.writeText(m.content||"");toast("متن کپی شد.");}catch{toast("کپی ممکن نشد.",true);}}
-  else if(b.dataset.action==="regenerate")regenerate(m.id);
-  else if(b.dataset.action==="edit")editMessage(m.id);
+  if(b.dataset.action==="copy"){try{await copyText(m.content||"");toast("متن کپی شد.");}catch(error){toast(error.message,true);}}
+  else if(b.dataset.action==="regenerate")await regenerate(m.id);
+  else if(b.dataset.action==="edit")await editMessage(m.id);
   return;
  }
+ if(e.target.closest("a"))return;
  const article=e.target.closest(".message");
- if(!article||e.target.closest("a")){document.querySelectorAll("#messages .message.selected").forEach(n=>n.classList.remove("selected"));return;}
+ if(!article)return;
  const wasSelected=article.classList.contains("selected");
  document.querySelectorAll("#messages .message.selected").forEach(n=>n.classList.remove("selected"));
  if(!wasSelected)article.classList.add("selected");
