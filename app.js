@@ -77,14 +77,6 @@ async function removeOne(id){if(!confirm("این گفتگو حذف شود؟"))re
 function setBusy(on){state.streaming=on;$("#send-button").hidden=on;$("#stop-button").hidden=!on;$("#prompt-input").disabled=on;}
 function stop(){if(!state.controller)return;state.controller.abort();}
 function historyForAI(){return (state.chat?.messages||[]).filter(m=>!m.error&&(m.role!=="assistant"||m.content)).slice(-24).map(m=>({...m}));}
-function abortable(promise,signal){
- if(signal.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
- return new Promise((resolve,reject)=>{
-  const onAbort=()=>{signal.removeEventListener("abort",onAbort);reject(new DOMException("Aborted","AbortError"));};
-  signal.addEventListener("abort",onAbort,{once:true});
-  Promise.resolve(promise).then(value=>{signal.removeEventListener("abort",onAbort);resolve(value);},error=>{signal.removeEventListener("abort",onAbort);reject(error);});
- });
-}
 async function loadPuter(){
  if(window.puter?.ai?.chat)return window.puter;
  if(state.puterPromise)return state.puterPromise;
@@ -163,7 +155,7 @@ async function runAI(messages,assistant){
  state.controller=controller;setBusy(true);renderChat();
  let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
  const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
- const chunk=t=>{assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
+ const chunk=t=>{if(controller.signal.aborted)return;assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
  const automatic=s.provider==="auto";
  const candidates=automatic?[
   ...(s.connectionMode==="proxy"?["gemini"]:(s.apiKey?["gemini"]:[])),
