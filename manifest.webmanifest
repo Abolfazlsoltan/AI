@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Nava AI — دستیار هوشمند",
   "short_name": "Nava AI",
-  "description": "دستیار هوشمند شخصی با Gemini",
+  "description": "دستیار هوشمند فارسی با چند موتور ابری و محلی",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
