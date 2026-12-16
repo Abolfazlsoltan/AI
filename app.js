@@ -166,10 +166,10 @@ async function runAI(messages,assistant){
  const chunk=t=>{assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
  const automatic=s.provider==="auto";
  const candidates=automatic?[
-  ...(s.connectionMode==="proxy"?(s.proxyUrl?["gemini"]:[]):(s.apiKey?["gemini"]:[])),
-  "puter",
+  ...(s.connectionMode==="proxy"?["gemini"]:(s.apiKey?["gemini"]:[])),
   ...(navigator.gpu?["webllm"]:[]),
-  ...(s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint?["llmf"]:[])
+  ...(s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint?["llmf"]:[]),
+  "puter"
  ]:[s.provider];
  let lastError=null;
  try{
