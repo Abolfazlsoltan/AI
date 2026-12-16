@@ -81,3 +81,22 @@ Open http://localhost:8000 in a browser. This local server does not configure an
 ## License
 
 MIT. The UI and application code are original; no third-party application source code is copied.
+
+## Build the native Android APK
+
+The repository also builds a native Android package with Capacitor and GitHub Actions. This is an Android APK (not a browser shortcut): the web UI is bundled inside the Android application.
+
+1. Open the repository's **Actions** tab.
+2. Select **Build Nava AI Android APK** and open the latest successful run.
+3. In **Artifacts**, download **Nava-AI-Android-APK** and extract `app-debug.apk`.
+4. Open the APK on your Android phone and approve installation when Android asks.
+
+Every push to `main` starts an APK build. You can also start one manually with **Run workflow**. Pull requests run the same build as a verification check. The current artifact is a debug-signed APK suitable for personal installation and testing; a Play Store release needs a separately configured release-signing key.
+
+### Native app notes
+
+- The app's HTML, CSS, JavaScript and icon assets are packaged locally in the APK.
+- Gemini direct mode works with the user's own Gemini API key. A secure proxy must be hosted separately and its full HTTPS origin entered in the app settings; GitHub Pages does not execute the included Cloudflare Functions.
+- Puter.js and WebLLM load their runtime/model assets from their supported remote sources. First use needs internet access; WebLLM additionally depends on Android WebView/WebGPU and available memory.
+- The llmf option needs a compatible local endpoint. Android cleartext-HTTP and loopback restrictions may require additional native configuration for a Termux endpoint.
+- Google/phone account sign-in is not included in this personal, local-first build. It should not be represented as active until a real authentication backend is configured.
