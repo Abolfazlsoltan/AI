@@ -29,7 +29,7 @@ if (!gradle.includes("navaPersonalDebugSigning")) {
                 storeFile navaPersonalDebugSigning
                 storePassword "nava-debug-store"
                 keyAlias "nava-debug"
-                keyPassword "nava-debug-key"
+                keyPassword "nava-debug-store"
             }
         }
     }`
