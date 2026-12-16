@@ -20,8 +20,17 @@ jobs:
           for file in app.js db.js gemini.js functions/api/chat.js functions/api/models.js; do
             node --input-type=module --check < "$file"
           done
+      - name: Validate build scripts
+        run: |
+          node --check scripts/prepare-web.mjs
+          node --check scripts/configure-android.mjs
+          node --check scripts/validate-release-metadata.mjs
+
+      - name: Validate release metadata
+        run: npm run validate:release
+
       - name: Validate PWA manifest
-        run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+        run: node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8')) && JSON.parse(require('node:fs').readFileSync('app-version.json', 'utf8'))"
       - name: Check required app files
         run: |
           test -s index.html
