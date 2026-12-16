@@ -1,65 +1,83 @@
-# Nava AI
+# Nava AI — Android
 
-A mobile-first Persian AI chat PWA powered by Google Gemini. Install it on Android from Chrome or use it on desktop.
+A Persian, RTL, Android-first AI chat PWA. Install it from Chrome for Android as a standalone app. The project is deliberately focused on Android browser and Android-local runtimes.
 
 ## Features
 
-- RTL Persian interface with responsive ChatGPT-style chat workspace
-- Installable PWA with offline app shell
-- Gemini model discovery from the API (no hard-coded model catalogue)
-- Streaming responses, conversation history, rename/delete/export, regenerate and copy
-- Image, PDF and text-file attachments
-- Markdown and code-block rendering with copy controls
-- Local IndexedDB storage for chats and settings
-- Optional voice dictation where the browser supports Web Speech API
-- Direct personal mode, plus an optional Cloudflare Pages secure proxy
+- ChatGPT-inspired mobile chat interface, RTL Persian UI and dark/light themes
+- Installable PWA with cached app shell
+- Gemini API with live model discovery, streaming responses and Google Search tool support
+- Puter.js provider (no personal provider API key; account / service terms may apply)
+- WebLLM local browser inference on compatible Android WebGPU devices
+- llmf-compatible local endpoint support for an Android Termux setup
+- Conversation history in IndexedDB, search, delete, export, regenerate and copy
+- Image/PDF/text file attachments (Gemini), Markdown and code blocks
+- Optional speech-to-text where supported by the browser
+- Cloudflare Pages Functions proxy for keeping Gemini key server-side
 
-## Quick start
+## Install on Android
 
-1. Open [Google AI Studio](https://aistudio.google.com/app/apikey) and create a Gemini API key.
-2. Open the deployed app, choose **Settings → Connection**, select **Direct (this device)** and paste your key.
-3. Save, test the connection, then start a chat.
+1. Deploy this repository to HTTPS using the included GitHub Pages workflow.
+2. Open the published URL in Chrome on Android.
+3. Open Chrome's menu and choose **Install app** (or **Add to Home screen**).
+4. Launch Nava AI from the home screen.
 
-The direct mode stores the key only in this browser's local IndexedDB and calls Gemini from the device. It is convenient for a personal installation, but it is **not a secure choice for a public multi-user deployment**: browser storage and browser requests can be inspected by the device owner and exposed by compromised extensions or scripts. Never commit an API key to this repository.
+The UI and PWA shell can reopen offline after first installation, but cloud AI providers need an internet connection. WebLLM downloads its model on first use and then runs inference locally when the device/browser supports WebGPU.
 
-## Deploy to GitHub Pages
+## Choose an AI engine
+
+Open **Settings → اتصال هوش مصنوعی**:
+
+- **Gemini** — create a key in [Google AI Studio](https://aistudio.google.com/app/apikey). Direct mode stores it in this browser's IndexedDB and is intended for personal use only. For a safer deployment use the Cloudflare proxy described below. Gemini free access has model-specific quota/rate limits; it is not unlimited.
+- **Puter.js** — loaded on demand from the official CDN. It avoids your own API key, but it does not guarantee every model is free or unlimited. Puter's user-pays model, account flow and model availability determine usage and potential charges.
+- **WebLLM** — runs a small selected model in the browser with WebGPU, without an inference server or API key. Model download and memory use can be significant; Android GPU/driver compatibility varies, so it may fail even when WebGPU is exposed.
+- **llmf** — connect this app to your own OpenAI-compatible endpoint, for example a local Termux service. Nava AI does not install or manage Python/Termux. The endpoint must expose /v1/chat/completions, support streaming SSE and allow requests from this app's origin. CORS and Android loopback/mixed-content rules may require local server configuration.
+
+See [ANDROID_ENGINES.md](./ANDROID_ENGINES.md) for engine details and trade-offs.
+
+## Deploy the static PWA with GitHub Pages
 
 1. In GitHub, open **Settings → Pages**.
 2. Under **Build and deployment**, choose **GitHub Actions**.
-3. The included workflow deploys the static PWA on pushes to `main`.
-4. Wait for the Pages workflow to finish and open the URL shown in the Pages settings.
-5. On Android Chrome, open the URL, use the browser menu, and choose **Install app** / **Add to Home screen**.
+3. The included workflow deploys the static PWA whenever a commit is pushed to main.
+4. Wait for the workflow to finish and open the Pages URL.
+5. Install it from Chrome on Android.
 
-GitHub Pages is static hosting; it does not run the optional secure API proxy.
+GitHub Pages is static hosting; it does not run Cloudflare Pages Functions.
 
-## Optional secure deployment (Cloudflare Pages)
+## Optional Gemini proxy on Cloudflare Pages
 
-For a safer deployment where the Gemini key is kept server-side:
+To keep the Gemini key off the browser:
 
-1. Create a Cloudflare Pages project connected to this repository. Use the repository root as the project root; no build command is required and the output directory is `/`.
-2. In **Settings → Environment variables**, add the secret `GEMINI_API_KEY` (use a secret, not a plain text public variable).
-3. Deploy the project. The included `functions/api/chat.js` and `functions/api/models.js` proxy requests to Gemini using the server-side secret.
-4. In the app, open **Settings → Connection**, select **Secure proxy**, and leave the proxy URL blank when the app and function share the same origin. If they are hosted separately, enter the Cloudflare Pages origin.
+1. Create a Cloudflare Pages project connected to this repository. Use the repository root as the project root and / as the output directory; no build command is required.
+2. Add GEMINI_API_KEY as an encrypted secret in Pages environment variables.
+3. Strongly recommended: set a long random APP_ACCESS_TOKEN secret and set ALLOWED_ORIGIN to the exact deployed app origin (for example https://your-project.pages.dev).
+4. Deploy. The functions/api/chat.js and functions/api/models.js endpoints forward requests to Gemini and stream the answer.
+5. In Nava AI Settings, choose Gemini → Secure proxy. Leave the proxy URL blank when app and API share the same origin. Enter the Pages origin only if the app is hosted elsewhere. Enter the same APP_ACCESS_TOKEN if configured.
 
-The optional proxy restricts model identifiers, applies basic request-size checks, and streams Gemini responses. Configure an origin allow-list via `ALLOWED_ORIGIN` for a cross-origin deployment. Do not expose the Pages Functions endpoints as an unrestricted public API without adding authentication/rate limiting appropriate to your deployment.
+This proxy includes a request-size limit and model-ID validation, but it is not a complete public multi-user gateway. For public access, add proper per-user authentication, abuse prevention and rate limiting. Do not distribute one shared proxy token publicly.
 
-## Privacy and data
+## Privacy and storage
 
-- Chats, settings, and (in direct mode) the API key are stored locally in the current browser profile using IndexedDB.
-- This project does not include an account system or sync server. Clearing browser site data removes local chats and settings.
-- Prompts and attached files are sent to Google Gemini when you submit them. Review Google's current terms and data-use policies before using sensitive information.
-- The secure proxy does not store prompts; it forwards the request to Gemini.
+- Chats, settings and direct-mode API keys are stored in the current browser profile using IndexedDB.
+- There is no account system or cloud synchronization. Clearing site data removes local chats and settings.
+- Prompts and attachments are sent to the selected AI provider. Avoid sending passwords, private keys or other sensitive material.
+- Anonymous free endpoints used by llmf may be unofficial and unstable; do not send private information to them.
+
+## Android-only scope
+
+Apple Private Cloud Compute and Windows Foundry Local are not included because they are not Android options. llamadart is a Flutter/Dart route for a separately built native Android APK, not a drop-in JavaScript module for this PWA. LiteRT.js is not presented as an AI-chat provider until a complete Android-compatible conversational model integration is validated.
 
 ## Development
 
-No Node, package manager, or build step is required. Serve the repository over HTTPS or localhost (service workers and PWA installation require a secure context). For local development, Python's static server is sufficient:
+Serve this folder over HTTPS or localhost (service workers and PWA installation require a secure context). For local testing:
 
-```bash
+~~~bash
 python -m http.server 8000
-```
+~~~
 
-Then visit `http://localhost:8000`.
+Open http://localhost:8000 in a browser. This local server does not configure any API key or provider.
 
 ## License
 
-MIT. UI and implementation are original; the project does not bundle third-party application code.
+MIT. The UI and application code are original; no third-party application source code is copied.

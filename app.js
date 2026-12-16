@@ -1,0 +1,178 @@
+import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, clearAllChats } from "./db.js";
+import { listGeminiModels, streamGemini } from "./gemini.js";
+const $ = (s) => document.querySelector(s);
+const defaults = {provider:"gemini",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-2.5-flash",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
+const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
+const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
+const time=(v)=>new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date(v||Date.now()));
+const titleOf=(v)=>{v=(v||"گفتگوی جدید").replace(/\s+/g," ").trim();return v.length>39?v.slice(0,39)+"…":v||"گفتگوی جدید"};
+const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function inlineMD(v){
+ let s=esc(v).replace(/\n/g,"<br>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/~~([^~]+)~~/g,"<del>$1</del>");
+ s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+"</a>");
+ return s;
+}
+function markdown(source){
+ const blocks=[];let text=String(source||"").replace(/\r\n/g,"\n");
+ text=text.replace(/\x60{3}([\w.+-]*)\n([\s\S]*?)\x60{3}/g,(_,lang,code)=>{blocks.push({lang:lang||"code",code});return "\u0000CODE"+(blocks.length-1)+"\u0000";});
+ const out=[];let p=[],items=[],kind=null;
+ const fp=()=>{if(p.length){out.push("<p>"+inlineMD(p.join("\n"))+"</p>");p=[];}};
+ const fl=()=>{if(items.length){out.push("<"+kind+">"+items.map(x=>"<li>"+inlineMD(x)+"</li>").join("")+"</"+kind+">");items=[];kind=null;}};
+ for(const raw of text.split("\n")){
+  const t=raw.trim(),m=t.match(/^\u0000CODE(\d+)\u0000$/);
+  if(m){fp();fl();const b=blocks[+m[1]];out.push('<pre><div class="code-head"><span>'+esc(b.lang)+'</span><button class="code-copy" type="button" data-action="copy-code">کپی کد</button></div><code>'+esc(b.code)+'</code></pre>');continue;}
+  if(!t){fp();fl();continue;}
+  const h=t.match(/^(#{1,3})\s+(.+)$/),li=t.match(/^[-*+]\s+(.+)$/),ol=t.match(/^\d+[.)]\s+(.+)$/);
+  if(h){fp();fl();let n=h[1].length;out.push("<h"+n+">"+inlineMD(h[2])+"</h"+n+">");continue;}
+  if(li||ol){fp();const k=li?"ul":"ol";if(kind&&kind!==k)fl();kind=k;items.push((li||ol)[1]);continue;}
+  if(t.startsWith(">")){fp();fl();out.push("<blockquote>"+inlineMD(t.replace(/^>\s?/,""))+"</blockquote>");continue;}
+  if(/^---+$/.test(t)){fp();fl();out.push("<hr>");continue;}
+  fl();p.push(raw.trimEnd());
+ }
+ fp();fl();return out.join("");
+}
+function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
+const providerName=()=>({gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux"}[state.settings.provider]||"هوش مصنوعی");
+function configured(){const s=state.settings;return s.provider==="gemini"?(s.connectionMode==="proxy"||!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?!!navigator.gpu:!!s.llmfEndpoint;}
+function connectionUI(){
+ const s=state.settings,ready=configured(),model=s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
+ $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
+ $("#connection-subtitle").textContent=ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
+ $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
+}
+async function saveChat(chat=state.chat){if(!chat)return;chat.updatedAt=Date.now();await putChat(chat);state.chats=await getAllChats();historyUI();}
+function historyUI(filter=""){
+ const root=$("#chat-list"),q=filter.trim().toLowerCase(),items=state.chats.filter(c=>!q||(c.title||"").toLowerCase().includes(q)||(c.messages||[]).some(m=>(m.content||"").toLowerCase().includes(q)));
+ $("#history-count").textContent=new Intl.NumberFormat("fa-IR").format(items.length);root.replaceChildren();
+ if(!items.length){const e=document.createElement("div");e.className="empty-history";e.textContent=q?"گفتگویی پیدا نشد.":"هنوز گفتگویی نداری.";root.append(e);return;}
+ const now=new Date(),groups=new Map();
+ for(const c of items){const d=new Date(c.updatedAt||c.createdAt||Date.now());let k="قدیمی‌تر";if(d.toDateString()===now.toDateString())k="امروز";else{const y=new Date(now);y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())k="دیروز";else if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())k="این ماه";}if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
+ for(const [label,chats] of groups){const h=document.createElement("div");h.className="history-date";h.textContent=label;root.append(h);for(const c of chats){const b=document.createElement("button");b.className="history-item"+(c.id===state.activeId?" active":"");b.type="button";b.dataset.chatId=c.id;b.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4H12"/></svg><span class="history-item-title"></span><span class="history-delete" data-action="delete-chat" title="حذف گفتگو"><svg viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></span>';b.querySelector(".history-item-title").textContent=c.title||"گفتگوی جدید";b.querySelector(".history-delete").dataset.chatId=c.id;root.append(b);}}
+}
+function scrollBottom(){requestAnimationFrame(()=>$("#chat-scroll").scrollTo({top:$("#chat-scroll").scrollHeight,behavior:"smooth"}));}
+function messageNode(m){
+ const article=document.createElement("article");article.className="message "+m.role;article.dataset.messageId=m.id;
+ const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=m.role==="user"?"تو":"N";
+ const main=document.createElement("div");main.className="message-main";
+ const role=document.createElement("div");role.className="message-role";const who=document.createElement("span");who.textContent=m.role==="user"?"شما":"Nava AI";const t=document.createElement("time");t.textContent=time(m.createdAt);role.append(who,t);main.append(role);
+ if(m.attachments?.length){const wrap=document.createElement("div");wrap.className="message-attachments";for(const f of m.attachments){const el=document.createElement("div");el.className="message-attachment";if(f.mimeType?.startsWith("image/")&&f.dataUrl){const im=document.createElement("img");im.src=f.dataUrl;im.alt=f.name;el.append(im);}else{el.innerHTML='<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>';const n=document.createElement("span");n.textContent=f.name;el.append(n);}wrap.append(el);}main.append(wrap);}
+ const body=document.createElement("div");body.className="message-content";if(m.streaming)body.textContent=m.content||"";else if(m.role==="assistant")body.innerHTML=markdown(m.content);else body.textContent=m.content||"";main.append(body);
+ if(m.error){const e=document.createElement("div");e.className="message-error";e.textContent=m.error;main.append(e);}
+ if(!m.streaming){const tools=document.createElement("div");tools.className="message-tools";const actions=m.role==="assistant"?["copy","regenerate"]:["copy"];for(const action of actions){const b=document.createElement("button");b.type="button";b.dataset.action=action;b.dataset.messageId=m.id;b.title=action==="copy"?"کپی":"تولید دوباره";b.innerHTML=action==="copy"?'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>':'<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg>';tools.append(b);}main.append(tools);}
+ article.append(avatar,main);return article;
+}
+function renderChat(){
+ const root=$("#messages");root.replaceChildren();const arr=state.chat?.messages||[];$("#welcome").hidden=arr.length>0;
+ arr.forEach(m=>root.append(messageNode(m)));$("#topbar-title").textContent=state.chat?.title||"گفتگوی جدید";historyUI($("#history-search").value);scrollBottom();
+}
+async function newChat(){if(state.streaming)stop();state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;historyUI();renderChat();closeSidebar();$("#prompt-input").focus();}
+async function openChat(id){if(state.streaming)stop();const c=await getChat(id);if(!c)return;state.chat=c;state.activeId=id;renderChat();closeSidebar();}
+async function removeOne(id){if(!confirm("این گفتگو حذف شود؟"))return;await removeChat(id);state.chats=await getAllChats();if(state.activeId===id){if(state.chats[0])await openChat(state.chats[0].id);else await newChat();}else historyUI($("#history-search").value);}
+function setBusy(on){state.streaming=on;$("#send-button").hidden=on;$("#stop-button").hidden=!on;$("#prompt-input").disabled=on;}
+function stop(){state.controller?.abort();state.controller=null;}
+function historyForAI(){return (state.chat?.messages||[]).filter(m=>!m.error&&(m.role!=="assistant"||m.content)).slice(-24).map(m=>({...m}));}
+async function loadPuter(){
+ if(window.puter?.ai?.chat)return window.puter;if(state.puterPromise)return state.puterPromise;
+ state.puterPromise=new Promise((resolve,reject)=>{let script=document.querySelector('script[data-puter="1"]');const timer=setTimeout(()=>reject(new Error("بارگذاری Puter.js زمان‌بر شد؛ اینترنت را بررسی کن.")),20000);if(!script){script=document.createElement("script");script.src="https://js.puter.com/v2/";script.async=true;script.dataset.puter="1";document.head.append(script);}script.onload=()=>{clearTimeout(timer);window.puter?.ai?.chat?resolve(window.puter):reject(new Error("Puter API در دسترس نیست."));};script.onerror=()=>{clearTimeout(timer);reject(new Error("بارگذاری Puter.js ناموفق بود."));};if(window.puter?.ai?.chat){clearTimeout(timer);resolve(window.puter);}}).catch(e=>{state.puterPromise=null;throw e;});return state.puterPromise;
+}
+function puterMessages(messages,s){const out=[];if(s.systemPrompt)out.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.role==="user"&&m.attachments?.length)c+="\n[پیوست‌ها: "+m.attachments.map(f=>f.name).join("، ")+". برای تحلیل تصویر و PDF از Gemini استفاده کن.]";out.push({role:m.role==="assistant"?"assistant":"user",content:c});}return out;}
+async function streamPuter(messages,s,signal,onChunk){
+ const puter=await loadPuter(),resp=await puter.ai.chat(puterMessages(messages,s),{model:s.puterModel||"gemini-2.5-flash",stream:true,temperature:Number(s.temperature),signal,tools:state.webSearch?[{type:"web_search"}]:undefined});let all="";
+ for await(const part of resp){if(signal.aborted)break;if(part.type==="error")throw new Error(part.message||"خطای Puter");if(part.type==="text"&&part.text){all+=part.text;onChunk(part.text);}}return all;
+}
+async function streamWebLLM(messages,s,signal,onChunk,onProgress){
+ if(!navigator.gpu)throw new Error("WebGPU این گوشی یا مرورگر فعال نیست.");if(state.webllm&&state.webllmModel===s.localModel)return runLocal();
+ if(state.webllm){try{await state.webllm.unload();}catch{}state.webllm=null;}
+ onProgress("در حال دریافت موتور WebLLM…");const webllm=await import("https://esm.run/@mlc-ai/web-llm");
+ state.webllm=await webllm.CreateMLCEngine(s.localModel,{initProgressCallback:r=>onProgress(r.text||"در حال دانلود مدل…")});state.webllmModel=s.localModel;return runLocal();
+ async function runLocal(){const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
+ const stream=await state.webllm.chat.completions.create({messages:list,temperature:Number(s.temperature),max_tokens:1200,stream:true});let all="";for await(const ch of stream){if(signal.aborted)break;const part=ch.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}return all;}
+}
+async function streamLlmf(messages,s,signal,onChunk){
+ const base=(s.llmfEndpoint||"").replace(/\/+$/,"");if(!base)throw new Error("آدرس endpoint را وارد کن.");const headers={"Content-Type":"application/json"};if(s.llmfKey)headers.Authorization="Bearer "+s.llmfKey;
+ const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
+ const res=await fetch(base+"/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model:s.llmfModel||"auto",messages:list,stream:true,temperature:Number(s.temperature)})});
+ if(!res.ok)throw new Error("Endpoint با کد "+res.status+" پاسخ داد. CORS و سرور را بررسی کن.");if(!res.body)throw new Error("پاسخ جریانی در دسترس نیست.");
+ const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;let obj;try{obj=JSON.parse(raw);}catch{continue;}if(obj.error)throw new Error(obj.error.message||"خطای llmf");const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}}rd.releaseLock();return all;
+}
+async function runAI(messages,assistant){
+ const targetChat=state.chat;
+ const s=state.settings,controller=new AbortController();state.controller=controller;setBusy(true);renderChat();
+ let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
+ const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
+ const chunk=t=>{assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
+ try{
+  let answer="";
+  if(s.provider==="gemini")answer=await streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
+  else if(s.provider==="puter")answer=await streamPuter(messages,s,controller.signal,chunk);
+  else if(s.provider==="webllm")answer=await streamWebLLM(messages,s,controller.signal,chunk,progress);
+  else answer=await streamLlmf(messages,s,controller.signal,chunk);
+  assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
+ }catch(e){if(e.name==="AbortError"){if(!assistant.content)assistant.content="پاسخ متوقف شد.";}else{assistant.error=e.message||"خطای دریافت پاسخ";if(!assistant.content)assistant.content="متأسفانه پاسخی دریافت نشد.";toast(assistant.error,true);}}
+ finally{assistant.streaming=false;state.controller=null;setBusy(false);await saveChat(targetChat);renderChat();}
+}
+async function submit(text,retry=false){
+ if(!state.chat)await newChat();const clean=(text||"").trim();if(!retry&&!clean&&!state.attachments.length)return;
+ if(!configured()){toast("ابتدا اتصال هوش مصنوعی را در تنظیمات آماده کن.",true);openSettings();return;}
+ if(!retry){const user={id:uid(),role:"user",content:clean,createdAt:Date.now(),attachments:state.attachments.map(x=>({...x}))};state.chat.messages.push(user);state.attachments=[];drawAttachments();if(state.chat.messages.filter(m=>m.role==="user").length===1)state.chat.title=titleOf(clean||user.attachments[0]?.name);}
+ const assistant={id:uid(),role:"assistant",content:"",createdAt:Date.now(),streaming:true};state.chat.messages.push(assistant);$("#prompt-input").value="";resizePrompt();await saveChat();renderChat();await runAI(historyForAI(),assistant);
+}
+function resizePrompt(){const el=$("#prompt-input");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,180)+"px";}
+async function regenerate(id){if(state.streaming)return;const at=state.chat.messages.findIndex(m=>m.id===id);if(at<0||state.chat.messages[at].role!=="assistant")return;state.chat.messages=state.chat.messages.slice(0,at);if(!state.chat.messages.some(m=>m.role==="user"))return;await saveChat();await submit("",true);}
+function exportChat(){if(!state.chat?.messages?.length){toast("گفتگویی برای خروجی گرفتن وجود ندارد.",true);return;}const text="# "+state.chat.title+"\n\n"+state.chat.messages.map(m=>"## "+(m.role==="user"?"شما":"Nava AI")+"\n\n"+m.content+(m.attachments?.length?"\n\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، "):"")).join("\n\n---\n\n");const url=URL.createObjectURL(new Blob([text],{type:"text/markdown;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=(state.chat.title||"nava-chat").replace(/[\\/:*?"<>|]/g,"-")+".md";a.click();URL.revokeObjectURL(url);toast("فایل گفتگو آماده شد.");}
+function openSettings(tab="connection"){fillForm();switchTab(tab);const d=$("#settings-dialog");if(!d.open)d.showModal();}
+function closeSettings(){$("#settings-dialog").close();}
+function switchTab(name){document.querySelectorAll(".settings-tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on));});document.querySelectorAll(".settings-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));}
+function fillForm(){const s={...defaults,...state.settings};$("#provider-select").value=s.provider;$("#connection-mode").value=s.connectionMode;$("#api-key").value=s.apiKey;$("#proxy-url").value=s.proxyUrl;$("#proxy-token").value=s.proxyToken;$("#model-select").innerHTML='<option value="'+esc(s.model)+'">'+esc(s.model)+'</option>';$("#puter-model").value=s.puterModel;$("#local-model").value=s.localModel;$("#llmf-endpoint").value=s.llmfEndpoint;$("#llmf-model").value=s.llmfModel;$("#llmf-key").value=s.llmfKey;$("#temperature").value=s.temperature;$("#temperature-value").textContent=Number(s.temperature).toLocaleString("fa-IR");$("#theme-select").value=s.theme;$("#system-prompt").value=s.systemPrompt;providerOptions();connectionModeOptions();gpuStatus();}
+function providerOptions(){const p=$("#provider-select").value;for(const [id,key] of [["gemini-options","gemini"],["puter-options","puter"],["webllm-options","webllm"],["llmf-options","llmf"]])$("#"+id).hidden=p!==key;}
+function connectionModeOptions(){const proxy=$("#connection-mode").value==="proxy";$("#direct-fields").hidden=proxy;$("#proxy-fields").hidden=!proxy;$("#refresh-models").disabled=!proxy&&!$("#api-key").value.trim();}
+function gpuStatus(){const el=$("#webllm-status");if(!el)return;el.classList.toggle("error",!navigator.gpu);el.textContent=navigator.gpu?"WebGPU شناسایی شد؛ اجرای مدل به GPU و حافظهٔ آزاد وابسته است.":"WebGPU در این مرورگر در دسترس نیست.";}
+function collect(){return {...defaults,...state.settings,provider:$("#provider-select").value,connectionMode:$("#connection-mode").value,apiKey:$("#api-key").value.trim(),proxyUrl:$("#proxy-url").value.trim(),proxyToken:$("#proxy-token").value.trim(),model:$("#model-select").value||defaults.model,puterModel:$("#puter-model").value.trim()||defaults.puterModel,localModel:$("#local-model").value,llmfEndpoint:$("#llmf-endpoint").value.trim(),llmfModel:$("#llmf-model").value.trim()||"auto",llmfKey:$("#llmf-key").value.trim(),temperature:Number($("#temperature").value),theme:$("#theme-select").value,systemPrompt:$("#system-prompt").value.trim()};}
+async function saveSettings(){state.settings=collect();await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();closeSettings();toast("تنظیمات ذخیره شد.");}
+function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#11121a":"#f7f7fb";}
+async function testConnection(){
+ const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
+ try{
+  if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
+  else if(s.provider==="puter"){await loadPuter();status.textContent="کتابخانهٔ Puter بارگذاری شد. اولین درخواست ممکن است ورود به حساب یا بررسی سهمیه را لازم داشته باشد.";}
+  else if(s.provider==="webllm"){if(!navigator.gpu)throw new Error("WebGPU در دسترس نیست.");status.textContent="WebGPU در دسترس است. تست کامل، مدل را دانلود می‌کند؛ با اولین پیام انجام می‌شود.";}
+  else{const base=s.llmfEndpoint.replace(/\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
+ }catch(e){status.classList.add("error");status.textContent=e.message||"اتصال ناموفق بود.";}
+}
+async function fetchModels(){const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال دریافت مدل‌ها…";try{const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));status.textContent=models.length.toLocaleString("fa-IR")+" مدل پیدا شد.";}catch(e){status.classList.add("error");status.textContent=e.message;}}
+function toggleTheme(){state.settings.theme=document.documentElement.dataset.theme==="light"?"dark":"light";applyTheme(state.settings.theme);putSettings(state.settings);}
+function openSidebar(){$("#sidebar").classList.add("open");$("#sidebar-scrim").classList.add("visible");}
+function closeSidebar(){$("#sidebar").classList.remove("open");$("#sidebar-scrim").classList.remove("visible");}
+function drawAttachments(){const root=$("#attachment-preview");root.replaceChildren();root.hidden=!state.attachments.length;for(const f of state.attachments){const n=document.createElement("div");n.className="preview-chip";if(f.mimeType.startsWith("image/")){const im=document.createElement("img");im.src=f.dataUrl;n.append(im);}const name=document.createElement("span");name.textContent=f.name;const b=document.createElement("button");b.type="button";b.innerHTML='<svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>';b.addEventListener("click",()=>{state.attachments=state.attachments.filter(x=>x.id!==f.id);drawAttachments();});n.append(name,b);root.append(n);}}
+function fileRead(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(new Error("خواندن فایل ناموفق بود."));if(file.type.startsWith("text/")||/\.(txt|md|csv|json)$/i.test(file.name)){r.onload=()=>resolve({text:String(r.result||"")});r.readAsText(file);}else{r.onload=()=>resolve({dataUrl:String(r.result)});r.readAsDataURL(file);}});}
+async function filesSelected(e){for(const f of [...e.target.files||[]]){if(f.size>12*1024*1024){toast("حداکثر حجم هر فایل ۱۲ مگابایت است: "+f.name,true);continue;}try{const type=f.type||(f.name.toLowerCase().endsWith(".pdf")?"application/pdf":"application/octet-stream");state.attachments.push({id:uid(),name:f.name,mimeType:type,...await fileRead(f)});}catch(err){toast(err.message,true);}}e.target.value="";drawAttachments();}
+function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.",true);return;}if(state.recognition){state.recognition.stop();return;}const r=new SR();r.lang="fa-IR";r.interimResults=true;r.onresult=e=>{let v="";for(let i=e.resultIndex;i<e.results.length;i++)v+=e.results[i][0].transcript;$("#prompt-input").value=v;resizePrompt();};r.onerror=()=>toast("دسترسی به میکروفون ممکن نشد.",true);r.onend=()=>{$("#voice-button").classList.remove("recording");state.recognition=null;};state.recognition=r;$("#voice-button").classList.add("recording");try{r.start();}catch{state.recognition=null;$("#voice-button").classList.remove("recording");}}
+async function init(){
+ state.settings={...defaults,...await getSettings()};applyTheme(state.settings.theme);state.chats=await getAllChats();
+ if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
+ fillForm();connectionUI();
+ if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
+}
+$("#chat-form").addEventListener("submit",e=>{e.preventDefault();if(!state.streaming)submit($("#prompt-input").value);});
+$("#prompt-input").addEventListener("input",resizePrompt);
+$("#prompt-input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("#chat-form").requestSubmit();}});
+$("#new-chat-button").addEventListener("click",newChat);$("#open-sidebar").addEventListener("click",openSidebar);$("#close-sidebar").addEventListener("click",closeSidebar);$("#sidebar-scrim").addEventListener("click",closeSidebar);
+$("#chat-list").addEventListener("click",e=>{const del=e.target.closest('[data-action="delete-chat"]');if(del){e.stopPropagation();removeOne(del.dataset.chatId);return;}const item=e.target.closest("[data-chat-id]");if(item)openChat(item.dataset.chatId);});
+$("#history-search").addEventListener("input",e=>historyUI(e.target.value));
+$("#messages").addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!b)return;if(b.dataset.action==="copy-code"){await navigator.clipboard?.writeText(b.closest("pre")?.querySelector("code")?.textContent||"");toast("کد کپی شد.");return;}const m=state.chat.messages.find(x=>x.id===b.dataset.messageId);if(!m)return;if(b.dataset.action==="copy"){try{await navigator.clipboard.writeText(m.content||"");toast("متن کپی شد.");}catch{toast("کپی ممکن نشد.",true);}}if(b.dataset.action==="regenerate")regenerate(m.id);});
+$("#attach-button").addEventListener("click",()=>$("#file-input").click());$("#file-input").addEventListener("change",filesSelected);$("#voice-button").addEventListener("click",voice);
+$("#web-search-button").addEventListener("click",()=>{if(!["gemini","puter"].includes(state.settings.provider)){toast("جستجوی وب در موتور محلی و llmf فعال نیست.",true);return;}state.webSearch=!state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));toast(state.webSearch?"جستجوی وب برای موتورهای پشتیبانی‌شده فعال شد.":"جستجوی وب خاموش شد.");});
+$("#stop-button").addEventListener("click",stop);$("#export-chat").addEventListener("click",exportChat);$("#export-from-settings").addEventListener("click",exportChat);$("#theme-toggle").addEventListener("click",toggleTheme);
+$("#top-settings").addEventListener("click",()=>openSettings());$("#open-settings").addEventListener("click",()=>openSettings());$("#connection-settings").addEventListener("click",()=>openSettings());$("#close-settings").addEventListener("click",closeSettings);
+$("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
+document.querySelectorAll(".settings-tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+$("#provider-select").addEventListener("change",providerOptions);$("#connection-mode").addEventListener("change",connectionModeOptions);$("#api-key").addEventListener("input",connectionModeOptions);
+$("#refresh-models").addEventListener("click",fetchModels);$("#test-connection").addEventListener("click",testConnection);$("#save-settings").addEventListener("click",saveSettings);
+$("#toggle-key").addEventListener("click",()=>{const el=$("#api-key");el.type=el.type==="password"?"text":"password";$("#toggle-key").textContent=el.type==="password"?"نمایش":"مخفی";});
+$("#temperature").addEventListener("input",()=>$("#temperature-value").textContent=Number($("#temperature").value).toLocaleString("fa-IR"));
+$("#theme-select").addEventListener("change",e=>applyTheme(e.target.value));
+$("#clear-all-data").addEventListener("click",async()=>{if(!confirm("همهٔ گفتگوها پاک شوند؟ این کار قابل بازگشت نیست."))return;await clearAllChats();state.chats=[];await newChat();toast("همهٔ گفتگوها حذف شدند.");});
+$("#suggestion-grid").addEventListener("click",e=>{const c=e.target.closest("[data-prompt]");if(!c)return;$("#prompt-input").value=c.dataset.prompt;resizePrompt();$("#prompt-input").focus();});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat();}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#history-search").focus();}if(e.key==="Escape")closeSidebar();});
+window.addEventListener("offline",()=>toast("اینترنت قطع شد؛ فقط پوستهٔ برنامه در دسترس است.",true));
+init().catch(e=>{console.error(e);toast("راه‌اندازی برنامه ناموفق بود: "+e.message,true);});

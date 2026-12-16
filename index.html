@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11121a">
+  <meta name="description" content="Nava AI — دستیار هوشمند شخصی با Gemini">
+  <meta name="color-scheme" content="dark light">
+  <title>Nava AI — دستیار هوشمند</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+    <aside class="sidebar" id="sidebar" aria-label="نوار کناری">
+      <div class="sidebar-head">
+        <a class="brand" href="./" aria-label="Nava AI">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">nava<span>ai</span></span>
+        </a>
+        <button class="icon-button mobile-only" id="close-sidebar" aria-label="بستن منو" title="بستن منو">
+          <svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <button class="new-chat-button" id="new-chat-button">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        <span>گفتگوی جدید</span>
+        <kbd>⌘ K</kbd>
+      </button>
+
+      <label class="history-search">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="history-search" type="search" placeholder="جستجو در گفتگوها" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+
+      <div class="history-heading"><span>گفتگوهای اخیر</span><span class="history-count" id="history-count">۰</span></div>
+      <nav class="chat-list" id="chat-list" aria-label="تاریخچه گفتگوها">
+        <div class="empty-history">هنوز گفتگویی نداری.</div>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="connection-card" id="connection-card">
+          <span class="connection-dot" id="connection-dot"></span>
+          <div class="connection-copy">
+            <strong id="connection-label">اتصال تنظیم نشده</strong>
+            <small id="connection-subtitle">برای شروع، کلید Gemini را اضافه کن</small>
+          </div>
+          <button class="icon-button compact" id="connection-settings" aria-label="تنظیم اتصال" title="تنظیم اتصال">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L6.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+          </button>
+        </div>
+        <button class="profile-button" id="open-settings">
+          <span class="avatar">N</span>
+          <span class="profile-copy"><strong>فضای شخصی</strong><small>تنظیمات و شخصی‌سازی</small></span>
+          <svg class="profile-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button class="icon-button mobile-only" id="open-sidebar" aria-label="باز کردن منو" title="منو">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="topbar-title-wrap">
+            <div class="topbar-title" id="topbar-title">گفتگوی جدید</div>
+            <div class="model-indicator"><span class="model-indicator-dot"></span><span id="topbar-model">Gemini آمادهٔ اتصال</span></div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="export-chat" title="خروجی گفتگو" aria-label="خروجی گفتگو">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
+          </button>
+          <button class="icon-button" id="theme-toggle" title="تغییر پوسته" aria-label="تغییر پوسته">
+            <svg viewBox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
+          </button>
+          <button class="icon-button" id="top-settings" title="تنظیمات" aria-label="تنظیمات">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L6.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="chat-scroll" id="chat-scroll">
+        <div class="welcome" id="welcome">
+          <div class="welcome-orb">
+            <div class="orb-core"></div>
+            <span class="orb-spark spark-one"></span><span class="orb-spark spark-two"></span><span class="orb-spark spark-three"></span>
+          </div>
+          <div class="welcome-eyebrow"><span class="eyebrow-line"></span> دستیار هوشمند شخصی تو <span class="eyebrow-line"></span></div>
+          <h1>سلام، آماده‌ای<br><span>چیزی خلق کنیم؟</span></h1>
+          <p>هر ایده‌ای داری بگو؛ از یادگیری و برنامه‌نویسی تا نوشتن، تحلیل و حل مسئله.</p>
+          <div class="suggestion-grid" id="suggestion-grid">
+            <button class="suggestion-card" data-prompt="یک برنامهٔ یادگیری منظم و واقع‌بینانه برای این هفته طراحی کن.">
+              <span class="suggestion-icon violet"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span>
+              <span><strong>یادگیری هوشمند</strong><small>برنامه‌ریزی و آموزش قدم‌به‌قدم</small></span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button class="suggestion-card" data-prompt="این ایده را به یک پروژهٔ واقعی تبدیل کن و مراحل اجرا و کد اولیه‌اش را بنویس.">
+              <span class="suggestion-icon blue"><svg viewBox="0 0 24 24"><path d="m8 17-5-5 5-5m8 10 5-5-5-5m-2-9-4 24"/></svg></span>
+              <span><strong>ساخت و برنامه‌نویسی</strong><small>ایده‌ها را به محصول تبدیل کن</small></span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button class="suggestion-card" data-prompt="این موضوع را عمیق بررسی کن، نکات کلیدی و یک جمع‌بندی کاربردی بده: ">
+              <span class="suggestion-icon mint"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 7v8m-4-4h8"/></svg></span>
+              <span><strong>تحقیق و تحلیل</strong><small>موضوعات پیچیده را روشن کن</small></span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button class="suggestion-card" data-prompt="برای این ایده سه راهکار خلاقانه و قابل اجرا پیشنهاد بده و مزایا و معایبشان را مقایسه کن: ">
+              <span class="suggestion-icon amber"><svg viewBox="0 0 24 24"><path d="M9 18h6m-5 4h4m-2-21a7 7 0 0 0-4 12.7c.8.6 1 1.3 1 2.3h6c0-1 .2-1.7 1-2.3A7 7 0 0 0 12 1Z"/></svg></span>
+              <span><strong>ایده‌پردازی</strong><small>نگاه تازه برای هر مسئله</small></span>
+              <svg class="suggestion-arrow" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="welcome-footnote"><span class="sparkle">✦</span> پاسخ‌ها ممکن است اشتباه باشند؛ برای تصمیم‌های مهم بررسی‌شان کن.</div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="scroll-anchor" id="scroll-anchor"></div>
+      </section>
+
+      <footer class="composer-area">
+        <div class="composer-wrap">
+          <div class="attachment-preview" id="attachment-preview" hidden></div>
+          <form class="composer" id="chat-form">
+            <textarea id="prompt-input" rows="1" placeholder="هر چیزی که در ذهن داری بپرس..." aria-label="پیام خود را بنویس" maxlength="30000"></textarea>
+            <div class="composer-toolbar">
+              <div class="composer-tools">
+                <button class="tool-button" type="button" id="attach-button" title="افزودن فایل">
+                  <svg viewBox="0 0 24 24"><path d="m20.5 11.5-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7L8.9 17.5a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg><span>پیوست</span>
+                </button>
+                <input id="file-input" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json" multiple hidden>
+                <button class="tool-button web-search-button" type="button" id="web-search-button" aria-pressed="false" title="جستجوی وب (در مدل‌های پشتیبانی‌شده)">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>جستجوی وب</span>
+                </button>
+                <button class="tool-button voice-button" type="button" id="voice-button" title="تبدیل گفتار به متن">
+                  <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg><span>صدا</span>
+                </button>
+              </div>
+              <div class="composer-submit-area">
+                <span class="composer-hint">Enter برای ارسال · Shift + Enter برای خط جدید</span>
+                <button class="send-button" id="send-button" type="submit" aria-label="ارسال پیام" title="ارسال پیام">
+                  <svg viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></svg>
+                </button>
+                <button class="send-button stop-button" id="stop-button" type="button" aria-label="توقف پاسخ" title="توقف پاسخ" hidden>
+                  <span></span>
+                </button>
+              </div>
+            </div>
+          </form>
+          <div class="composer-disclaimer"><span class="lock-symbol">◇</span> Nava AI می‌تواند اشتباه کند؛ اطلاعات حساس را در پیام‌ها وارد نکن.</div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <dialog class="settings-dialog" id="settings-dialog">
+    <div class="settings-shell">
+      <header class="settings-header">
+        <div><span class="settings-kicker">شخصی‌سازی تجربه</span><h2>تنظیمات</h2></div>
+        <button class="icon-button" id="close-settings" aria-label="بستن تنظیمات"><svg viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button>
+      </header>
+      <div class="settings-tabs" role="tablist">
+        <button class="settings-tab active" data-tab="connection" role="tab" aria-selected="true">اتصال هوش مصنوعی</button>
+        <button class="settings-tab" data-tab="personal" role="tab" aria-selected="false">شخصی‌سازی</button>
+        <button class="settings-tab" data-tab="data" role="tab" aria-selected="false">داده‌ها</button>
+      </div>
+
+      <section class="settings-panel active" data-panel="connection">
+        <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 2 3 7l9 5 9-5-9-5Zm-9 10 9 5 9-5M3 17l9 5 9-5"/></svg></span><div><h3>موتور هوش مصنوعی</h3><p>بین سرویس ابری و اجرای محلی جابه‌جا شو.</p></div></div>
+        <label class="field-label" for="provider-select">انتخاب موتور</label>
+        <select class="field-control" id="provider-select">
+          <option value="gemini">Google Gemini · ابری</option>
+          <option value="puter">Puter.js · بدون کلید شخصی</option>
+          <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
+          <option value="llmf">llmf · سرور محلی Termux</option>
+        </select>
+        <div id="gemini-options">
+        <label class="field-label" for="connection-mode">روش اتصال Gemini</label>
+        <select class="field-control" id="connection-mode">
+          <option value="direct">مستقیم روی همین دستگاه (شخصی)</option>
+          <option value="proxy">پراکسی امن Cloudflare (کلید سمت سرور)</option>
+        </select>
+        <div id="direct-fields">
+          <label class="field-label" for="api-key">Gemini API Key</label>
+          <div class="secret-field"><input class="field-control" id="api-key" type="password" placeholder="AIza..." autocomplete="off" spellcheck="false"><button class="secret-toggle" id="toggle-key" type="button" aria-label="نمایش کلید">نمایش</button></div>
+          <p class="field-help">کلید را از Google AI Studio بساز. در حالت مستقیم فقط در فضای ذخیره‌سازی همین مرورگر نگه‌داری می‌شود؛ آن را در مخزن GitHub قرار نده.</p>
+          <a class="external-link" href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">دریافت کلید از Google AI Studio ↗</a>
+        </div>
+        <div id="proxy-fields" hidden>
+          <label class="field-label" for="proxy-url">آدرس Cloudflare Pages (اختیاری)</label>
+          <input class="field-control" id="proxy-url" type="url" placeholder="خالی = همین دامنه">
+          <label class="field-label" for="proxy-token">توکن دسترسی (اختیاری)</label>
+          <input class="field-control" id="proxy-token" type="password" placeholder="در صورت تنظیم APP_ACCESS_TOKEN">
+          <p class="field-help">در Cloudflare Pages متغیر محرمانهٔ GEMINI_API_KEY را تنظیم کن. در صورت تعریف APP_ACCESS_TOKEN، همین توکن را اینجا هم وارد کن.</p>
+        </div>
+        <div class="privacy-note"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg><p><strong>نکتهٔ امنیتی</strong><br>اتصال مستقیم برای استفادهٔ شخصی راحت است، اما کلید سمت مرورگر کاملاً محرمانه نیست. برای برنامهٔ عمومی، پراکسی امن را انتخاب کن.</p></div>
+        <div class="model-row">
+          <div class="model-row-copy"><label class="field-label" for="model-select">مدل فعال</label><small id="model-help">مدل‌ها از حساب Gemini دریافت می‌شوند.</small></div>
+          <button class="outline-button" type="button" id="refresh-models"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg>به‌روزرسانی</button>
+        </div>
+        <select class="field-control" id="model-select"><option value="">ابتدا اتصال را بررسی کن</option></select>
+        </div>
+        <div id="puter-options" hidden>
+          <label class="field-label" for="puter-model">مدل Puter</label>
+          <input class="field-control" id="puter-model" type="text" value="gemini-2.5-flash" spellcheck="false">
+          <p class="field-help">Puter.js بدون API Key شخصی کار می‌کند، اما هزینه و سهمیه به مدل و حساب Puter وابسته است؛ رایگان یا نامحدود بودن تضمین نمی‌شود. اولین استفاده ممکن است ورود به Puter را لازم داشته باشد.</p>
+          <a class="external-link" href="https://docs.puter.com/AI/chat/" target="_blank" rel="noopener noreferrer">راهنمای Puter AI ↗</a>
+        </div>
+        <div id="webllm-options" hidden>
+          <label class="field-label" for="local-model">مدل محلی</label>
+          <select class="field-control" id="local-model">
+            <option value="Qwen2-0.5B-Instruct-q0f16-MLC">Qwen2 · 0.5B (سبک‌تر)</option>
+            <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 · 1.5B (سنگین‌تر)</option>
+          </select>
+          <p class="field-help">مدل در اولین اجرا دانلود و در مرورگر ذخیره می‌شود. به WebGPU، حافظهٔ آزاد و گرافیک سازگار نیاز دارد؛ روی همهٔ گوشی‌های اندرویدی پایدار نیست.</p>
+          <div class="settings-status" id="webllm-status" role="status">بررسی سازگاری WebGPU…</div>
+          <a class="external-link" href="https://github.com/mlc-ai/web-llm" target="_blank" rel="noopener noreferrer">راهنمای WebLLM ↗</a>
+        </div>
+        <div id="llmf-options" hidden>
+          <label class="field-label" for="llmf-endpoint">آدرس OpenAI-compatible API</label>
+          <input class="field-control" id="llmf-endpoint" type="url" value="http://127.0.0.1:8000/v1" placeholder="http://127.0.0.1:8000/v1">
+          <label class="field-label" for="llmf-model">نام مدل</label>
+          <input class="field-control" id="llmf-model" type="text" value="auto" spellcheck="false">
+          <label class="field-label" for="llmf-key">کلید (در صورت نیاز)</label>
+          <input class="field-control" id="llmf-key" type="password" placeholder="اختیاری" autocomplete="off">
+          <p class="field-help">این گزینه فقط به endpoint خودت وصل می‌شود؛ PWA پایتون یا Termux را نصب و اجرا نمی‌کند. endpoint باید CORS را برای دامنهٔ این برنامه بپذیرد. از endpointهای عمومی ناشناس برای اطلاعات محرمانه استفاده نکن.</p>
+          <a class="external-link" href="https://pypi.org/project/llmf/" target="_blank" rel="noopener noreferrer">راهنمای llmf برای Termux / Android ↗</a>
+        </div>
+        <div class="settings-actions connection-actions">
+          <button class="outline-button" type="button" id="test-connection">آزمایش اتصال</button>
+          <button class="primary-button" type="button" id="save-settings">ذخیره تنظیمات</button>
+        </div>
+        <div class="settings-status" id="settings-status" role="status" hidden></div>
+      </section>
+
+      <section class="settings-panel" data-panel="personal">
+        <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg></span><div><h3>ظاهر و رفتار</h3><p>فضای کار را مطابق سلیقه‌ات تنظیم کن.</p></div></div>
+        <label class="field-label" for="theme-select">پوسته</label>
+        <select class="field-control" id="theme-select"><option value="dark">تیره</option><option value="light">روشن</option><option value="system">مطابق دستگاه</option></select>
+        <label class="field-label" for="temperature">خلاقیت پاسخ <span id="temperature-value">۰٫۷</span></label>
+        <input class="range-control" id="temperature" type="range" min="0" max="1.5" step="0.1" value="0.7">
+        <label class="field-label" for="system-prompt">دستورالعمل شخصی دستیار</label>
+        <textarea class="field-control textarea-control" id="system-prompt" rows="4" placeholder="مثلاً: پاسخ‌ها را شفاف، دقیق و به زبان فارسی بنویس..."></textarea>
+        <p class="field-help">این دستورالعمل به‌عنوان راهنمای مکالمه به Gemini ارسال می‌شود.</p>
+      </section>
+
+      <section class="settings-panel" data-panel="data">
+        <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5m-16 7v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>حافظهٔ محلی</h3><p>گفتگوها فقط در همین مرورگر ذخیره می‌شوند.</p></div></div>
+        <div class="data-card"><div><strong>خروجی گرفتن از گفتگو</strong><small>گفتگوی باز را به فایل Markdown تبدیل کن.</small></div><button class="outline-button" type="button" id="export-from-settings">دریافت فایل</button></div>
+        <div class="data-card danger-card"><div><strong>پاک کردن همهٔ گفتگوها</strong><small>این کار تاریخچهٔ محلی را برای همیشه حذف می‌کند.</small></div><button class="danger-button" type="button" id="clear-all-data">پاک کردن</button></div>
+        <p class="field-help">حساب کاربری و همگام‌سازی ابری در این نسخه وجود ندارد. حذف داده‌های سایت از تنظیمات مرورگر نیز تاریخچه و کلید ذخیره‌شده را پاک می‌کند.</p>
+      </section>
+
+      <footer class="settings-footer"><span>Nava AI · نسخهٔ 1.0</span><span>ساخته‌شده برای گفتگوی بهتر</span></footer>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

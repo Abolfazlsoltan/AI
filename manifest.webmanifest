@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Nava AI — دستیار هوشمند",
+  "short_name": "Nava AI",
+  "description": "دستیار هوشمند شخصی با Gemini",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#11121a",
+  "theme_color": "#11121a",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
