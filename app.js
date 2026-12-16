@@ -38,7 +38,7 @@ function markdown(source){
 }
 function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
 const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux"}[state.settings.provider]||"هوش مصنوعی");
-function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?!!navigator.gpu:!!s.llmfEndpoint;}
+function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?true:!!s.llmfEndpoint;}
 function connectionUI(){
  const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
  $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
@@ -335,7 +335,7 @@ async function testConnection(){
   }
   else if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
   else if(s.provider==="puter"){const puter=await loadPuter();status.textContent=puter.auth?.isSignedIn?.()?"حساب Puter متصل است.":"برای استفاده از Puter ابتدا دکمهٔ ورود Puter را بزن.";await updatePuterAuthStatus();}
-  else if(s.provider==="webllm"){if(!navigator.gpu)throw new Error("WebGPU در دسترس نیست.");status.textContent="WebGPU در دسترس است. تست کامل، مدل را دانلود می‌کند؛ با اولین پیام انجام می‌شود.";}
+  else if(s.provider==="webllm"){if(!navigator.gpu){status.textContent="WebGPU در دسترس نیست؛ هنگام ارسال پیام، برنامه به‌صورت خودکار Puter یا Gemini را امتحان می‌کند.";}else{const adapter=await navigator.gpu.requestAdapter();if(!adapter)status.textContent="کارت گرافیک سازگار پیدا نشد؛ هنگام ارسال پیام موتور جایگزین امتحان می‌شود.";else status.textContent="WebGPU در دسترس است. مدل محلی هنوز ممکن است دانلود نشده باشد؛ اگر بارگذاری آن شکست بخورد، برنامه به موتور جایگزین می‌رود.";}}
   else{const base=s.llmfEndpoint.replace(/\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
  }catch(e){status.classList.add("error");status.textContent=e.message||"اتصال ناموفق بود.";}
 }
