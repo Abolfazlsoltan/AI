@@ -1,7 +1,7 @@
 import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, clearAllChats } from "./db.js";
 import { listGeminiModels, streamGemini } from "./gemini.js";
 const $ = (s) => document.querySelector(s);
-const defaults = {provider:"gemini",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-2.5-flash",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
+const defaults = {provider:"auto",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-2.5-flash",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
 const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 const time=(v)=>new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date(v||Date.now()));
@@ -32,12 +32,12 @@ function markdown(source){
  fp();fl();return out.join("");
 }
 function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
-const providerName=()=>({gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux"}[state.settings.provider]||"هوش مصنوعی");
-function configured(){const s=state.settings;return s.provider==="gemini"?(s.connectionMode==="proxy"||!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?!!navigator.gpu:!!s.llmfEndpoint;}
+const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux"}[state.settings.provider]||"هوش مصنوعی");
+function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?!!navigator.gpu:!!s.llmfEndpoint;}
 function connectionUI(){
- const s=state.settings,ready=configured(),model=s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
+ const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
  $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
- $("#connection-subtitle").textContent=ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
+ $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
  $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
 }
 async function saveChat(chat=state.chat){if(!chat)return;chat.updatedAt=Date.now();await putChat(chat);state.chats=await getAllChats();historyUI();}
@@ -101,13 +101,39 @@ async function runAI(messages,assistant){
  let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
  const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
  const chunk=t=>{assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
+ const automatic=s.provider==="auto";
+ const candidates=automatic?[
+  ...(s.connectionMode==="proxy"?(s.proxyUrl?["gemini"]:[]):(s.apiKey?["gemini"]:[])),
+  "puter",
+  ...(navigator.gpu?["webllm"]:[]),
+  ...(s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint?["llmf"]:[])
+ ]:[s.provider];
+ let lastError=null;
  try{
-  let answer="";
-  if(s.provider==="gemini")answer=await streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
-  else if(s.provider==="puter")answer=await streamPuter(messages,s,controller.signal,chunk);
-  else if(s.provider==="webllm")answer=await streamWebLLM(messages,s,controller.signal,chunk,progress);
-  else answer=await streamLlmf(messages,s,controller.signal,chunk);
-  assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
+  for(const provider of candidates){
+   if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
+   assistant.content="";assistant.error="";
+   if(body)body.textContent=automatic?"در حال انتخاب بهترین موتور هوش مصنوعی…":"در حال اتصال…";
+   try{
+    let answer="";
+    if(provider==="gemini")answer=await streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
+    else if(provider==="puter")answer=await streamPuter(messages,s,controller.signal,chunk);
+    else if(provider==="webllm")answer=await streamWebLLM(messages,s,controller.signal,chunk,progress);
+    else if(provider==="llmf")answer=await streamLlmf(messages,s,controller.signal,chunk);
+    assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
+    assistant.providerUsed=provider;
+    lastError=null;
+    break;
+   }catch(error){
+    if(error.name==="AbortError"||controller.signal.aborted)throw error;
+    lastError=error;
+    assistant.content="";
+    if(body)body.textContent=automatic?"این موتور در دسترس نبود؛ در حال امتحان گزینهٔ بعدی…":"";
+    if(!automatic)throw error;
+   }
+  }
+  if(lastError)throw lastError;
+  if(!assistant.content)assistant.content="هیچ موتور سازگاری در دسترس نبود. اتصال اینترنت، ورود Puter، یا پشتیبانی WebGPU را بررسی کن.";
  }catch(e){if(e.name==="AbortError"){if(!assistant.content)assistant.content="پاسخ متوقف شد.";}else{assistant.error=e.message||"خطای دریافت پاسخ";if(!assistant.content)assistant.content="متأسفانه پاسخی دریافت نشد.";toast(assistant.error,true);}}
  finally{assistant.streaming=false;state.controller=null;setBusy(false);await saveChat(targetChat);renderChat();}
 }
@@ -124,7 +150,7 @@ function openSettings(tab="connection"){fillForm();switchTab(tab);const d=$("#se
 function closeSettings(){$("#settings-dialog").close();}
 function switchTab(name){document.querySelectorAll(".settings-tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on));});document.querySelectorAll(".settings-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));}
 function fillForm(){const s={...defaults,...state.settings};$("#provider-select").value=s.provider;$("#connection-mode").value=s.connectionMode;$("#api-key").value=s.apiKey;$("#proxy-url").value=s.proxyUrl;$("#proxy-token").value=s.proxyToken;$("#model-select").innerHTML='<option value="'+esc(s.model)+'">'+esc(s.model)+'</option>';$("#puter-model").value=s.puterModel;$("#local-model").value=s.localModel;$("#llmf-endpoint").value=s.llmfEndpoint;$("#llmf-model").value=s.llmfModel;$("#llmf-key").value=s.llmfKey;$("#temperature").value=s.temperature;$("#temperature-value").textContent=Number(s.temperature).toLocaleString("fa-IR");$("#theme-select").value=s.theme;$("#system-prompt").value=s.systemPrompt;providerOptions();connectionModeOptions();gpuStatus();}
-function providerOptions(){const p=$("#provider-select").value;for(const [id,key] of [["gemini-options","gemini"],["puter-options","puter"],["webllm-options","webllm"],["llmf-options","llmf"]])$("#"+id).hidden=p!==key;}
+function providerOptions(){const p=$("#provider-select").value,automatic=p==="auto";for(const [id,key] of [["gemini-options","gemini"],["puter-options","puter"],["webllm-options","webllm"],["llmf-options","llmf"]])$("#"+id).hidden=!automatic&&p!==key;}
 function connectionModeOptions(){const proxy=$("#connection-mode").value==="proxy";$("#direct-fields").hidden=proxy;$("#proxy-fields").hidden=!proxy;$("#refresh-models").disabled=!proxy&&!$("#api-key").value.trim();}
 function gpuStatus(){const el=$("#webllm-status");if(!el)return;el.classList.toggle("error",!navigator.gpu);el.textContent=navigator.gpu?"WebGPU شناسایی شد؛ اجرای مدل به GPU و حافظهٔ آزاد وابسته است.":"WebGPU در این مرورگر در دسترس نیست.";}
 function collect(){return {...defaults,...state.settings,provider:$("#provider-select").value,connectionMode:$("#connection-mode").value,apiKey:$("#api-key").value.trim(),proxyUrl:$("#proxy-url").value.trim(),proxyToken:$("#proxy-token").value.trim(),model:$("#model-select").value||defaults.model,puterModel:$("#puter-model").value.trim()||defaults.puterModel,localModel:$("#local-model").value,llmfEndpoint:$("#llmf-endpoint").value.trim(),llmfModel:$("#llmf-model").value.trim()||"auto",llmfKey:$("#llmf-key").value.trim(),temperature:Number($("#temperature").value),theme:$("#theme-select").value,systemPrompt:$("#system-prompt").value.trim()};}
@@ -161,7 +187,7 @@ $("#chat-list").addEventListener("click",e=>{const del=e.target.closest('[data-a
 $("#history-search").addEventListener("input",e=>historyUI(e.target.value));
 $("#messages").addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!b)return;if(b.dataset.action==="copy-code"){await navigator.clipboard?.writeText(b.closest("pre")?.querySelector("code")?.textContent||"");toast("کد کپی شد.");return;}const m=state.chat.messages.find(x=>x.id===b.dataset.messageId);if(!m)return;if(b.dataset.action==="copy"){try{await navigator.clipboard.writeText(m.content||"");toast("متن کپی شد.");}catch{toast("کپی ممکن نشد.",true);}}if(b.dataset.action==="regenerate")regenerate(m.id);});
 $("#attach-button").addEventListener("click",()=>$("#file-input").click());$("#file-input").addEventListener("change",filesSelected);$("#voice-button").addEventListener("click",voice);
-$("#web-search-button").addEventListener("click",()=>{if(!["gemini","puter"].includes(state.settings.provider)){toast("جستجوی وب در موتور محلی و llmf فعال نیست.",true);return;}state.webSearch=!state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));toast(state.webSearch?"جستجوی وب برای موتورهای پشتیبانی‌شده فعال شد.":"جستجوی وب خاموش شد.");});
+$("#web-search-button").addEventListener("click",()=>{if(!["auto","gemini","puter"].includes(state.settings.provider)){toast("جستجوی وب در موتور محلی و llmf فعال نیست.",true);return;}state.webSearch=!state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));toast(state.webSearch?"جستجوی وب برای موتورهای پشتیبانی‌شده فعال شد.":"جستجوی وب خاموش شد.");});
 $("#stop-button").addEventListener("click",stop);$("#export-chat").addEventListener("click",exportChat);$("#export-from-settings").addEventListener("click",exportChat);$("#theme-toggle").addEventListener("click",toggleTheme);
 $("#top-settings").addEventListener("click",()=>openSettings());$("#open-settings").addEventListener("click",()=>openSettings());$("#connection-settings").addEventListener("click",()=>openSettings());$("#close-settings").addEventListener("click",closeSettings);
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
