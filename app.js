@@ -185,12 +185,20 @@ async function runAI(messages,assistant){
  const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
  const chunk=t=>{if(controller.signal.aborted)return;assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
  const automatic=s.provider==="auto";
- const candidates=automatic?[
-  ...(s.connectionMode==="proxy"?["gemini"]:(s.apiKey?["gemini"]:[])),
-  ...(navigator.gpu?["webllm"]:[]),
-  ...(s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint?["llmf"]:[]),
-  "puter"
- ]:[s.provider];
+ const geminiAvailable=s.connectionMode==="proxy"||!!s.apiKey;
+ const llmfAvailable=!!s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint;
+ // Automatic mode prefers remote providers on first use; a local model is used
+ // automatically only after it has already been loaded successfully.
+ const remoteFallbacks=[
+  ...(geminiAvailable?["gemini"]:[]),
+  "puter",
+  ...(llmfAvailable?["llmf"]:[])
+ ];
+ const candidates=automatic
+  ?[...(state.webllm&&state.webllmModel===s.localModel?["webllm"]:[]),...remoteFallbacks]
+  :s.provider==="webllm"
+   ?["webllm",...remoteFallbacks]
+   :[s.provider];
  let lastError=null;
  try{
   for(const provider of candidates){
@@ -210,11 +218,11 @@ async function runAI(messages,assistant){
    }catch(error){
     if(error.name==="AbortError"||controller.signal.aborted)throw error;
     lastError=error;assistant.content="";
-    if(body)body.textContent=automatic?"این موتور پاسخ نداد؛ در حال بررسی گزینهٔ بعدی…":"";
-    if(!automatic)throw error;
+    if(body)body.textContent="این موتور پاسخ نداد؛ در حال بررسی گزینهٔ بعدی…";
+    if(!automatic&&s.provider!=="webllm")throw error;
    }
   }
-  if(lastError)throw lastError;
+  if(lastError)throw new Error((s.provider==="webllm"?"مدل محلی آماده یا قابل اجرا نبود و موتورهای جایگزین هم در دسترس نبودند. آخرین خطا: ":"همهٔ موتورهای در دسترس ناموفق بودند. آخرین خطا: ")+(lastError.message||String(lastError)));
   if(!assistant.content)assistant.content="هیچ موتور سازگاری برای پاسخ پیدا نشد. کلید Gemini، ورود Puter یا پشتیبانی WebGPU را بررسی کن.";
  }catch(error){
   if(error.name==="AbortError"||controller.signal.aborted){
