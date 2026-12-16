@@ -47,3 +47,11 @@ Deploy the static app to HTTPS (GitHub Pages is supported). Open the HTTPS addre
 Gemini direct mode keeps the API key in the current browser's IndexedDB. This is not a secure secrets vault. For safer hosting, use the included Cloudflare Pages Functions and set GEMINI_API_KEY as a secret. For a public deployment, also configure APP_ACCESS_TOKEN, ALLOWED_ORIGIN, rate limiting and appropriate authentication. Do not share one public proxy token between all users.
 
 All chat history and preferences remain in the browser's IndexedDB; there is no account or cross-device synchronization in this release.
+
+## Android APK updates
+
+The app checks the stable GitHub release endpoint on startup and exposes a manual check in Settings → برنامه و به‌روزرسانی. GitHub Actions builds a debug-signed personal APK and refreshes the stable `android-latest` release after successful main-branch builds. Android requires the user to approve APK installation; silent self-installation is not supported. The same personal debug signing key is retained in a GitHub Actions cache and periodically touched by a scheduled build. This is not a production Play Store signing setup.
+
+## Phone sign-in
+
+Phone OTP is not active in this local-first build. Sending and verifying SMS requires a real auth project plus an SMS provider and secrets configured by the account owner. The UI does not simulate SMS verification or claim that a locally stored number has been verified.
