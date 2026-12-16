@@ -1,0 +1,8 @@
+{
+  "app": "Nava AI",
+  "version": "1.2.0",
+  "minimumVersion": "1.2.0",
+  "apkUrl": "https://github.com/Abolfazlsoltan/AI/releases/download/android-latest/Nava-AI.apk",
+  "releaseUrl": "https://github.com/Abolfazlsoltan/AI/releases/latest",
+  "notes": "بهبود مسیر‌یابی خودکار موتورهای هوش مصنوعی، بررسی نسخه و اصلاحات پایداری."
+}
