@@ -3,7 +3,7 @@ import { listGeminiModels, streamGemini } from "./gemini.js";
 const $ = (s) => document.querySelector(s);
 const APP_VERSION = "1.2.2";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
-const defaults = {provider:"auto",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-2.5-flash",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
+const defaults = {provider:"auto",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-3.5-flash-lite",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
 const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 const time=(v)=>new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date(v||Date.now()));
@@ -11,7 +11,10 @@ const titleOf=(v)=>{v=(v||"گفتگوی جدید").replace(/\s+/g," ").trim();re
 const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function inlineMD(v){
  let s=esc(v).replace(/\n/g,"<br>").replace(/\x60([^\x60]+)\x60/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/__([^_]+)__/g,"<strong>$1</strong>").replace(/~~([^~]+)~~/g,"<del>$1</del>");
- s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,(_,label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+label+"</a>");
+ s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,(_,label,rawUrl)=>{
+  const candidate=String(rawUrl).replace(/&amp;/g,"&");
+  try{const parsed=new URL(candidate);if(!["http:","https:"].includes(parsed.protocol))return label;return '<a href="'+esc(parsed.href)+'" target="_self" rel="noopener noreferrer">'+label+"</a>";}catch{return label;}
+ });
  return s;
 }
 function markdown(source){
@@ -60,18 +63,8 @@ function messageNode(m){
  if(m.attachments?.length){const wrap=document.createElement("div");wrap.className="message-attachments";for(const f of m.attachments){const el=document.createElement("div");el.className="message-attachment";if(f.mimeType?.startsWith("image/")&&f.dataUrl){const im=document.createElement("img");im.src=f.dataUrl;im.alt=f.name;el.append(im);}else{el.innerHTML='<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>';const n=document.createElement("span");n.textContent=f.name;el.append(n);}wrap.append(el);}main.append(wrap);}
  const body=document.createElement("div");body.className="message-content";if(m.streaming)body.textContent=m.content||"";else if(m.role==="assistant")body.innerHTML=markdown(m.content);else body.textContent=m.content||"";main.append(body);
  if(m.error){const e=document.createElement("div");e.className="message-error";e.textContent=m.error;main.append(e);}
- if(!m.streaming){
-  const tools=document.createElement("div");tools.className="message-tools";
-  const actions=m.role==="assistant"?[["copy","کپی"],["regenerate","تولید دوباره"]]:[["copy","کپی"],["edit","ویرایش"]];
-  for(const [action,label] of actions){
-   const b=document.createElement("button");b.type="button";b.dataset.action=action;b.dataset.messageId=m.id;b.title=label;b.setAttribute("aria-label",label);
-   if(action==="copy")b.innerHTML='<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
-   else if(action==="edit")b.innerHTML='<svg viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
-   else b.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg>';
-   tools.append(b);
-  }
-  main.append(tools);
- }
+ if(m.cancelled){const e=document.createElement("div");e.className="message-cancelled";e.textContent="پاسخ متوقف شد.";main.append(e);}
+ if(!m.streaming){const tools=document.createElement("div");tools.className="message-tools";const actions=m.role==="assistant"?["copy","regenerate"]:["copy","edit"];for(const action of actions){const b=document.createElement("button");b.type="button";b.dataset.action=action;b.dataset.messageId=m.id;b.title=action==="copy"?"کپی":action==="edit"?"ویرایش":"تولید دوباره";b.setAttribute("aria-label",b.title);b.innerHTML=action==="copy"?'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>':action==="edit"?'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.5-3"/></svg>';tools.append(b);}main.append(tools);}
  article.append(avatar,main);return article;
 }
 function renderChat(){
@@ -93,15 +86,57 @@ function abortable(promise,signal){
  });
 }
 async function loadPuter(){
- if(window.puter?.ai?.chat)return window.puter;if(state.puterPromise)return state.puterPromise;
- state.puterPromise=new Promise((resolve,reject)=>{let script=document.querySelector('script[data-puter="1"]');const timer=setTimeout(()=>reject(new Error("بارگذاری Puter.js زمان‌بر شد؛ اینترنت را بررسی کن.")),20000);if(!script){script=document.createElement("script");script.src="https://js.puter.com/v2/";script.async=true;script.dataset.puter="1";document.head.append(script);}script.onload=()=>{clearTimeout(timer);window.puter?.ai?.chat?resolve(window.puter):reject(new Error("Puter API در دسترس نیست."));};script.onerror=()=>{clearTimeout(timer);reject(new Error("بارگذاری Puter.js ناموفق بود."));};if(window.puter?.ai?.chat){clearTimeout(timer);resolve(window.puter);}}).catch(e=>{state.puterPromise=null;throw e;});return state.puterPromise;
+ if(window.puter?.ai?.chat)return window.puter;
+ if(state.puterPromise)return state.puterPromise;
+ state.puterPromise=new Promise((resolve,reject)=>{
+  let script=document.querySelector('script[data-puter="1"]');
+  const finish=()=>{clearTimeout(timer);if(window.puter?.ai?.chat)resolve(window.puter);else reject(new Error("کتابخانهٔ Puter بارگذاری شد اما رابط هوش مصنوعی در دسترس نیست."));};
+  const timer=setTimeout(()=>reject(new Error("بارگذاری Puter.js زمان‌بر شد؛ اینترنت را بررسی کن.")),20000);
+  if(script?.dataset.loaded==="1"){finish();return;}
+  if(!script){script=document.createElement("script");script.src="https://js.puter.com/v2/";script.async=true;script.dataset.puter="1";document.head.append(script);}
+  script.addEventListener("load",()=>{script.dataset.loaded="1";finish();},{once:true});
+  script.addEventListener("error",()=>{clearTimeout(timer);script.remove();reject(new Error("بارگذاری Puter.js ناموفق بود."));},{once:true});
+  if(window.puter?.ai?.chat)finish();
+ }).catch(e=>{state.puterPromise=null;throw e;});
+ return state.puterPromise;
+}
+async function updatePuterAuthStatus(){
+ const status=$("#puter-auth-status"),button=$("#puter-sign-in");
+ if(!status||!button)return;
+ const puter=window.puter;
+ const signedIn=!!puter?.auth?.isSignedIn?.();
+ status.textContent=!puter?"در حال آماده‌سازی سرویس Puter…":signedIn?"حساب Puter متصل است.": "برای استفاده از Puter، یک بار ورود و تأیید دسترسی لازم است.";
+ button.hidden=signedIn;
+ button.disabled=!puter?.auth?.signIn;
+}
+async function signInPuter(){
+ const puter=window.puter;
+ if(!puter?.auth?.signIn){toast("سرویس ورود Puter هنوز آماده نیست؛ چند لحظه بعد دوباره امتحان کن.",true);return;}
+ const button=$("#puter-sign-in"),status=$("#puter-auth-status");
+ button.disabled=true;status.textContent="پنجرهٔ ورود Puter را کامل کن…";
+ try{
+  await puter.auth.signIn({attempt_temp_user_creation:true});
+  await updatePuterAuthStatus();
+  toast("حساب Puter متصل شد. حالا می‌توانی پیام بفرستی.");
+ }catch(error){
+  status.textContent="ورود کامل نشد. پنجرهٔ ورود را ببند و دوباره تلاش کن.";
+  toast(error?.msg||error?.message||"ورود به Puter ناموفق بود.",true);
+ }finally{await updatePuterAuthStatus();}
 }
 function puterMessages(messages,s){const out=[];if(s.systemPrompt)out.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.role==="user"&&m.attachments?.length)c+="\n[پیوست‌ها: "+m.attachments.map(f=>f.name).join("، ")+". برای تحلیل تصویر و PDF از Gemini استفاده کن.]";out.push({role:m.role==="assistant"?"assistant":"user",content:c});}return out;}
 async function streamPuter(messages,s,signal,onChunk){
  const puter=await loadPuter();
- if(typeof puter.auth?.isSignedIn==="function"&&!(await puter.auth.isSignedIn()))throw new Error("برای استفاده از Puter ابتدا باید جداگانه وارد حساب شوی؛ این موتور بدون ورود اجرا نمی‌شود.");
- const resp=await puter.ai.chat(puterMessages(messages,s),{model:s.puterModel||"gemini-2.5-flash",stream:true,temperature:Number(s.temperature),signal,tools:state.webSearch?[{type:"web_search"}]:undefined});let all="";
- for await(const part of resp){if(signal.aborted)break;if(part.type==="error")throw new Error(part.message||"خطای Puter");if(part.type==="text"&&part.text){all+=part.text;onChunk(part.text);}}return all;
+ if(!puter.auth?.isSignedIn?.())throw new Error("برای جلوگیری از باز شدن ناخواستهٔ صفحهٔ ورود، ابتدا از تنظیمات برنامه یک بار به Puter وارد شو.");
+ const resp=await puter.ai.chat(puterMessages(messages,s),{model:s.puterModel||"gemini-3.5-flash-lite",stream:true,temperature:Number(s.temperature),signal,tools:state.webSearch?[{type:"web_search"}]:undefined});
+ if(!resp||typeof resp[Symbol.asyncIterator]!=="function")throw new Error("پاسخ جریانی Puter در دسترس نیست.");
+ let all="";
+ for await(const part of resp){
+  if(signal.aborted)throw new DOMException("Aborted","AbortError");
+  if(part?.type==="error")throw new Error(part.message||"خطای سرویس Puter");
+  if(part?.type==="text"&&part.text){all+=part.text;onChunk(part.text);}
+ }
+ if(!all.trim())throw new Error("Puter پاسخی برنگرداند. مدل یا وضعیت اتصال حساب را بررسی کن.");
+ return all;
 }
 async function streamWebLLM(messages,s,signal,onChunk,onProgress){
  if(!navigator.gpu)throw new Error("WebGPU این گوشی یا مرورگر فعال نیست.");if(state.webllm&&state.webllmModel===s.localModel)return runLocal();
@@ -118,15 +153,21 @@ async function streamLlmf(messages,s,signal,onChunk){
  if(!res.ok)throw new Error("Endpoint با کد "+res.status+" پاسخ داد. CORS و سرور را بررسی کن.");if(!res.body)throw new Error("پاسخ جریانی در دسترس نیست.");
  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;let obj;try{obj=JSON.parse(raw);}catch{continue;}if(obj.error)throw new Error(obj.error.message||"خطای llmf");const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}}rd.releaseLock();return all;
 }
+function abortable(promise,signal){
+ if(signal.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
+ const aborted=new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(new DOMException("Aborted","AbortError")),{once:true}));
+ return Promise.race([promise,aborted]);
+}
 async function runAI(messages,assistant){
- const targetChat=state.chat;
- const s=state.settings,controller=new AbortController();state.controller=controller;setBusy(true);renderChat();
+ const targetChat=state.chat,s=state.settings,controller=new AbortController();
+ state.controller=controller;setBusy(true);renderChat();
  let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
  const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
- const chunk=t=>{if(controller.signal.aborted)return;assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
+ const chunk=t=>{assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
  const automatic=s.provider==="auto";
  const candidates=automatic?[
   ...(s.connectionMode==="proxy"?(s.proxyUrl?["gemini"]:[]):(s.apiKey?["gemini"]:[])),
+  "puter",
   ...(navigator.gpu?["webllm"]:[]),
   ...(s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint?["llmf"]:[])
  ]:[s.provider];
@@ -135,7 +176,7 @@ async function runAI(messages,assistant){
   for(const provider of candidates){
    if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
    assistant.content="";assistant.error="";
-   if(body)body.textContent=automatic?"در حال انتخاب بهترین موتور هوش مصنوعی…":"در حال اتصال…";
+   if(body)body.textContent=automatic?"در حال انتخاب موتور سازگار…":"در حال اتصال…";
    try{
     let request;
     if(provider==="gemini")request=streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
@@ -145,23 +186,35 @@ async function runAI(messages,assistant){
     else throw new Error("موتور انتخاب‌شده پشتیبانی نمی‌شود.");
     const answer=await abortable(request,controller.signal);
     assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
-    assistant.providerUsed=provider;
-    lastError=null;
-    break;
+    assistant.providerUsed=provider;lastError=null;break;
    }catch(error){
     if(error.name==="AbortError"||controller.signal.aborted)throw error;
-    lastError=error;
-    assistant.content="";
-    if(body)body.textContent=automatic?"این موتور در دسترس نبود؛ در حال امتحان گزینهٔ بعدی…":"";
+    lastError=error;assistant.content="";
+    if(body)body.textContent=automatic?"این موتور پاسخ نداد؛ در حال بررسی گزینهٔ بعدی…":"";
     if(!automatic)throw error;
    }
   }
   if(lastError)throw lastError;
-  if(!assistant.content)assistant.content="هیچ موتور سازگاری در دسترس نبود. اتصال اینترنت، ورود Puter، یا پشتیبانی WebGPU را بررسی کن.";
- }catch(e){if(e.name==="AbortError"){if(!assistant.content)assistant.content="پاسخ متوقف شد.";}else{assistant.error=e.message||"خطای دریافت پاسخ";if(!assistant.content)assistant.content="متأسفانه پاسخی دریافت نشد.";toast(assistant.error,true);}}
- finally{assistant.streaming=false;if(state.controller===controller){state.controller=null;setBusy(false);}await saveChat(targetChat);renderChat();}
+  if(!assistant.content)assistant.content="هیچ موتور سازگاری برای پاسخ پیدا نشد. کلید Gemini، ورود Puter یا پشتیبانی WebGPU را بررسی کن.";
+ }catch(error){
+  if(error.name==="AbortError"||controller.signal.aborted){
+   assistant.cancelled=true;
+   if(!assistant.content)assistant.content="پاسخ پیش از دریافت متن متوقف شد.";
+  }else{
+   assistant.error=error.message||"خطای دریافت پاسخ";
+   if(!assistant.content)assistant.content="نتوانستم پاسخ را از سرویس هوش مصنوعی دریافت کنم.";
+   toast(assistant.error,true);
+  }
+ }finally{
+  assistant.streaming=false;
+  if(state.controller===controller)state.controller=null;
+  setBusy(false);
+  await saveChat(targetChat);
+  renderChat();
+ }
 }
 async function submit(text,retry=false){
+ if(state.streaming)return;
  if(!state.chat)await newChat();const clean=(text||"").trim();if(!retry&&!clean&&!state.attachments.length)return;
  if(!configured()){toast("ابتدا اتصال هوش مصنوعی را در تنظیمات آماده کن.",true);openSettings();return;}
  if(!retry){
@@ -181,6 +234,27 @@ async function submit(text,retry=false){
  const assistant={id:uid(),role:"assistant",content:"",createdAt:Date.now(),streaming:true};state.chat.messages.push(assistant);$("#prompt-input").value="";resizePrompt();await saveChat();renderChat();await runAI(historyForAI(),assistant);
 }
 function resizePrompt(){const el=$("#prompt-input");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,180)+"px";}
+async function editMessage(id){
+ if(state.streaming)return;
+ const at=state.chat.messages.findIndex(m=>m.id===id);
+ if(at<0||state.chat.messages[at].role!=="user")return;
+ const message=state.chat.messages[at];
+ state.attachments=(message.attachments||[]).map(file=>({...file}));
+ state.chat.messages=state.chat.messages.slice(0,at);
+ await saveChat();
+ renderChat();
+ $("#prompt-input").value=message.content||"";
+ drawAttachments();resizePrompt();$("#prompt-input").focus();
+ toast("پیام برای ویرایش آماده شد؛ پاسخ‌های بعد از آن حذف شدند.");
+}
+async function copyText(value){
+ const text=String(value||"");
+ try{await navigator.clipboard.writeText(text);return true;}catch{}
+ const field=document.createElement("textarea");field.value=text;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();
+ let ok=false;try{ok=document.execCommand("copy");}catch{}field.remove();
+ if(!ok)throw new Error("کپی متن در این دستگاه در دسترس نیست.");
+ return true;
+}
 async function regenerate(id){if(state.streaming)return;const at=state.chat.messages.findIndex(m=>m.id===id);if(at<0||state.chat.messages[at].role!=="assistant")return;state.chat.messages=state.chat.messages.slice(0,at);if(!state.chat.messages.some(m=>m.role==="user"))return;await saveChat();await submit("",true);}
 function editMessage(id){
  if(state.streaming)return;
@@ -242,7 +316,7 @@ async function testConnection(){
    status.textContent="مسیریابی خودکار فعال است. "+ready.join(" · ");
   }
   else if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
-  else if(s.provider==="puter"){await loadPuter();status.textContent="کتابخانهٔ Puter بارگذاری شد. اولین درخواست ممکن است ورود به حساب یا بررسی سهمیه را لازم داشته باشد.";}
+  else if(s.provider==="puter"){const puter=await loadPuter();status.textContent=puter.auth?.isSignedIn?.()?"حساب Puter متصل است.":"برای استفاده از Puter ابتدا دکمهٔ ورود Puter را بزن.";await updatePuterAuthStatus();}
   else if(s.provider==="webllm"){if(!navigator.gpu)throw new Error("WebGPU در دسترس نیست.");status.textContent="WebGPU در دسترس است. تست کامل، مدل را دانلود می‌کند؛ با اولین پیام انجام می‌شود.";}
   else{const base=s.llmfEndpoint.replace(/\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
  }catch(e){status.classList.add("error");status.textContent=e.message||"اتصال ناموفق بود.";}
@@ -259,6 +333,7 @@ async function init(){
  state.settings={...defaults,...await getSettings()};applyTheme(state.settings.theme);state.chats=await getAllChats();
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
  fillForm();connectionUI();
+ loadPuter().then(updatePuterAuthStatus).catch(()=>updatePuterAuthStatus());
  checkForUpdates(true).then(result=>{if(result.available)toast("نسخهٔ جدید Nava AI آماده است؛ از تنظیمات برنامه آن را دریافت کن.");});
  if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
 }
@@ -295,7 +370,7 @@ document.querySelectorAll(".settings-tab").forEach(t=>t.addEventListener("click"
 $("#check-updates").addEventListener("click",()=>checkForUpdates(false));
 $("#open-update-release").addEventListener("click",()=>{const url=$("#open-update-release").dataset.url||"https://github.com/Abolfazlsoltan/AI/releases/latest";window.open(url,"_blank","noopener");});
 $("#provider-select").addEventListener("change",providerOptions);$("#connection-mode").addEventListener("change",connectionModeOptions);$("#api-key").addEventListener("input",connectionModeOptions);
-$("#refresh-models").addEventListener("click",fetchModels);$("#test-connection").addEventListener("click",testConnection);$("#save-settings").addEventListener("click",saveSettings);
+$("#refresh-models").addEventListener("click",fetchModels);$("#test-connection").addEventListener("click",testConnection);$("#save-settings").addEventListener("click",saveSettings);$("#puter-sign-in").addEventListener("click",signInPuter);
 $("#toggle-key").addEventListener("click",()=>{const el=$("#api-key");el.type=el.type==="password"?"text":"password";$("#toggle-key").textContent=el.type==="password"?"نمایش":"مخفی";});
 $("#temperature").addEventListener("input",()=>$("#temperature-value").textContent=Number($("#temperature").value).toLocaleString("fa-IR"));
 $("#theme-select").addEventListener("change",e=>applyTheme(e.target.value));
