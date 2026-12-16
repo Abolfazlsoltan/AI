@@ -2,6 +2,12 @@
 
 Nava AI is an Android-first installable web app (PWA). Its provider choices are limited to options that can be used from Android Chrome or an Android-local service.
 
+## Automatic engine routing
+
+Automatic routing is the default. When a Gemini key or secure proxy URL is configured, Nava AI tries Gemini first, then falls back to Puter, then WebLLM when WebGPU is available, and finally a custom llmf endpoint. The app clears a failed provider's partial output before retrying the next provider. Puter may still require its own sign-in/consent and is subject to its service limits. WebLLM requires a compatible Android WebView/GPU and sufficient free memory; WebGPU detection alone does not guarantee that a model can run.
+
+Manual provider selection remains available in Settings for troubleshooting, but it is not required for normal use.
+
 ## Engine availability
 
 | Engine | Android path | Important limitation |
