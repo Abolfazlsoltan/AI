@@ -159,10 +159,17 @@ function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-sche
 async function testConnection(){
  const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
  try{
-  if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
+  if(s.provider==="auto"){
+   const ready=[];
+   if(s.connectionMode==="proxy"?!!s.proxyUrl:!!s.apiKey){try{const models=await listGeminiModels(s);ready.push("Gemini ("+models.length.toLocaleString("fa-IR")+" مدل)");}catch(e){ready.push("Gemini نیازمند بررسی: "+e.message);}}
+   try{await loadPuter();ready.push("Puter بارگذاری شد");}catch(e){ready.push("Puter در دسترس نیست");}
+   if(navigator.gpu)ready.push("WebLLM/WebGPU قابل بررسی است");else ready.push("WebGPU این دستگاه در دسترس نیست");
+   status.textContent="مسیریابی خودکار فعال است. "+ready.join(" · ");
+  }
+  else if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
   else if(s.provider==="puter"){await loadPuter();status.textContent="کتابخانهٔ Puter بارگذاری شد. اولین درخواست ممکن است ورود به حساب یا بررسی سهمیه را لازم داشته باشد.";}
   else if(s.provider==="webllm"){if(!navigator.gpu)throw new Error("WebGPU در دسترس نیست.");status.textContent="WebGPU در دسترس است. تست کامل، مدل را دانلود می‌کند؛ با اولین پیام انجام می‌شود.";}
-  else{const base=s.llmfEndpoint.replace(/\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
+  else{const base=s.llmfEndpoint.replace(/\\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
  }catch(e){status.classList.add("error");status.textContent=e.message||"اتصال ناموفق بود.";}
 }
 async function fetchModels(){const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال دریافت مدل‌ها…";try{const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));status.textContent=models.length.toLocaleString("fa-IR")+" مدل پیدا شد.";}catch(e){status.classList.add("error");status.textContent=e.message;}}
