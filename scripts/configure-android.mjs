@@ -54,4 +54,33 @@ if (!gradle.includes("navaPersonalDebugSigning")) {
 }
 
 await writeFile(gradlePath, gradle, "utf8");
+
+const capConfig = JSON.parse(await readFile(resolve(root, "capacitor.config.json"), "utf8"));
+const javaPackage = String(capConfig.appId || "").trim();
+if (!/^[A-Za-z_$][\\w$]*(\\.[A-Za-z_$][\\w$]*)+$/.test(javaPackage)) {
+  throw new Error("capacitor.config.json must contain a valid appId.");
+}
+const activityPath = resolve(root, "android/app/src/main/java", ...javaPackage.split("."), "MainActivity.java");
+let activity = await readFile(activityPath, "utf8");
+if (!activity.includes("// Nava AI: support JavaScript auth popups inside the Android WebView.")) {
+  const packageLine = activity.match(/^package\\s+[\\w.]+\\s*;/m);
+  if (!packageLine) throw new Error("Could not locate MainActivity package declaration.");
+  const imports = [
+    "import android.app.Dialog;",
+    "import android.os.Message;",
+    "import android.view.WindowManager;",
+    "import android.webkit.CookieManager;",
+    "import android.webkit.WebChromeClient;",
+    "import android.webkit.WebSettings;",
+    "import android.webkit.WebView;",
+    "import android.webkit.WebViewClient;",
+    "import com.getcapacitor.BridgeWebChromeClient;"
+  ].join("\\n");
+  activity = activity.replace(packageLine[0], packageLine[0] + "\\n\\n" + imports);
+  const close = activity.lastIndexOf("}");
+  if (close < 0) throw new Error("Could not locate MainActivity class end.");
+  activity = activity.slice(0, close) + "    // Nava AI: support JavaScript auth popups inside the Android WebView.\n    @Override\n    protected void load() {\n        super.load();\n        if (bridge == null || bridge.getWebView() == null) return;\n        WebView mainWebView = bridge.getWebView();\n        mainWebView.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);\n        mainWebView.getSettings().setSupportMultipleWindows(true);\n        CookieManager cookies = CookieManager.getInstance();\n        cookies.setAcceptCookie(true);\n        cookies.setAcceptThirdPartyCookies(mainWebView, true);\n        mainWebView.setWebChromeClient(new BridgeWebChromeClient(bridge) {\n            @Override\n            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {\n                if (!isUserGesture || isFinishing()) return false;\n                return showAuthPopup(resultMsg);\n            }\n        });\n    }\n\n    private boolean showAuthPopup(Message resultMsg) {\n        if (isFinishing()) return false;\n        final Dialog popupDialog = new Dialog(this);\n        final WebView popup = new WebView(this);\n        WebSettings settings = popup.getSettings();\n        settings.setJavaScriptEnabled(true);\n        settings.setDomStorageEnabled(true);\n        settings.setJavaScriptCanOpenWindowsAutomatically(true);\n        settings.setSupportMultipleWindows(true);\n        CookieManager cookies = CookieManager.getInstance();\n        cookies.setAcceptCookie(true);\n        cookies.setAcceptThirdPartyCookies(popup, true);\n        popup.setWebViewClient(new WebViewClient());\n        popup.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message nestedResult) {\n                if (!isUserGesture || isFinishing()) return false;\n                return showAuthPopup(nestedResult);\n            }\n            @Override\n            public void onCloseWindow(WebView window) {\n                if (popupDialog.isShowing()) popupDialog.dismiss();\n            }\n        });\n        popupDialog.setContentView(popup);\n        popupDialog.setCancelable(true);\n        popupDialog.setOnDismissListener(dialog -> {\n            popup.stopLoading();\n            popup.destroy();\n        });\n        popupDialog.show();\n        if (popupDialog.getWindow() != null) {\n            popupDialog.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);\n            popupDialog.getWindow().setBackgroundDrawableResource(android.R.color.white);\n        }\n        WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;\n        transport.setWebView(popup);\n        resultMsg.sendToTarget();\n        return true;\n    }" + "\\n" + activity.slice(close);
+  await writeFile(activityPath, activity, "utf8");
+}
+
 console.log(`Configured Nava AI Android version ${pkg.version} (versionCode ${versionCode}).`);
