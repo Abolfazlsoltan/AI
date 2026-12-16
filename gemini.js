@@ -110,10 +110,12 @@ export async function streamGemini({ messages, settings, signal, onChunk }) {
   const url = settings.connectionMode === "proxy"
     ? withKey(endpoint(settings, "chat"), settings)
     : withKey(API_ROOT + "/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", settings);
+  const requestBody = toGeminiPayload(messages, settings);
+  if (settings.connectionMode === "proxy") requestBody.model = model;
   const response = await fetch(url, {
     method: "POST",
     headers: authHeaders(settings),
-    body: JSON.stringify({ model, ...toGeminiPayload(messages, settings) }),
+    body: JSON.stringify(requestBody),
     signal
   });
   if (!response.ok) throw await parseError(response);
