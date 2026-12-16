@@ -1,9 +1,10 @@
 {
   "name": "nava-ai-android",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "description": "Nava AI Android wrapper build configuration",
   "scripts": {
-    "prepare:web": "node scripts/prepare-web.mjs"
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "configure:android": "node scripts/configure-android.mjs"
   }
 }
