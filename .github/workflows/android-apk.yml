@@ -40,12 +40,13 @@ jobs:
         run: npm run prepare:web
 
       - name: Install Capacitor toolchain
-        run: npm install --no-save --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+        run: npm install --no-save --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android sharp
 
       - name: Generate native Android project
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/generate-android-icons.mjs
 
       - name: Set up Java
         uses: actions/setup-java@v4
