@@ -24,6 +24,7 @@ jobs:
         run: |
           node --check scripts/prepare-web.mjs
           node --check scripts/configure-android.mjs
+          node --check scripts/generate-android-icons.mjs
           node --check scripts/validate-release-metadata.mjs
 
       - name: Validate release metadata
