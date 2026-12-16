@@ -6,9 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 4 */5 * *'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -39,6 +41,19 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Restore persistent personal signing key
+        uses: actions/cache@v4
+        with:
+          path: .ci-signing/debug.keystore
+          key: nava-ai-personal-debug-signing-v1
+
+      - name: Prepare persistent personal signing key
+        run: |
+          mkdir -p .ci-signing
+          if [ ! -f .ci-signing/debug.keystore ]; then
+            keytool -genkeypair -v -keystore .ci-signing/debug.keystore -storepass nava-debug-store -keypass nava-debug-key -alias nava-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Nava AI Personal Build,O=Nava AI,C=DE"
+          fi
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -56,6 +71,9 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Configure Android version and signing
+        run: npm run configure:android
+
       - name: Build debug APK
         working-directory: android
         run: |
@@ -68,11 +86,31 @@ jobs:
           test -s "$APK"
           file "$APK"
           sha256sum "$APK"
+          mkdir -p dist
+          cp "$APK" dist/Nava-AI.apk
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
           name: Nava-AI-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/Nava-AI.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish latest personal Android release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Nava AI — Latest Android APK
+          body: |
+            This release is automatically refreshed from the latest successful build on the main branch.
+
+            - Installable APK: Nava-AI.apk
+            - Signed with the repository's persistent personal debug key for in-place updates on this device.
+            - This is a personal/testing build, not a Play Store production release.
+          target_commitish: ${{ github.sha }}
+          files: dist/Nava-AI.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true
