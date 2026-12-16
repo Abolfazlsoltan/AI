@@ -231,13 +231,11 @@ async function editMessage(id){
  const at=state.chat.messages.findIndex(m=>m.id===id);
  if(at<0||state.chat.messages[at].role!=="user")return;
  const message=state.chat.messages[at];
+ state.editingMessageId=id;
  state.attachments=(message.attachments||[]).map(file=>({...file}));
- state.chat.messages=state.chat.messages.slice(0,at);
- await saveChat();
- renderChat();
  $("#prompt-input").value=message.content||"";
  drawAttachments();resizePrompt();$("#prompt-input").focus();
- toast("پیام برای ویرایش آماده شد؛ پاسخ‌های بعد از آن حذف شدند.");
+ toast("پیام برای ویرایش آماده شد؛ پس از ارسال، پاسخ‌های بعد از آن بازسازی می‌شوند.");
 }
 async function copyText(value){
  const text=String(value||"");
