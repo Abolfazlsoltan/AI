@@ -245,13 +245,6 @@ async function copyText(value){
  return true;
 }
 async function regenerate(id){if(state.streaming)return;const at=state.chat.messages.findIndex(m=>m.id===id);if(at<0||state.chat.messages[at].role!=="assistant")return;state.chat.messages=state.chat.messages.slice(0,at);if(!state.chat.messages.some(m=>m.role==="user"))return;await saveChat();await submit("",true);}
-function editMessage(id){
- if(state.streaming)return;
- const message=state.chat?.messages?.find(m=>m.id===id&&m.role==="user");if(!message)return;
- state.editingMessageId=id;state.attachments=(message.attachments||[]).map(x=>({...x}));
- $("#prompt-input").value=message.content||"";drawAttachments();resizePrompt();$("#prompt-input").focus();
- toast("پیام را ویرایش کن و دوباره ارسال را بزن؛ پاسخ‌های بعد از آن بازسازی می‌شوند.");
-}
 function exportChat(){if(!state.chat?.messages?.length){toast("گفتگویی برای خروجی گرفتن وجود ندارد.",true);return;}const text="# "+state.chat.title+"\n\n"+state.chat.messages.map(m=>"## "+(m.role==="user"?"شما":"Nava AI")+"\n\n"+m.content+(m.attachments?.length?"\n\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، "):"")).join("\n\n---\n\n");const url=URL.createObjectURL(new Blob([text],{type:"text/markdown;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=(state.chat.title||"nava-chat").replace(/[\\/:*?"<>|]/g,"-")+".md";a.click();URL.revokeObjectURL(url);toast("فایل گفتگو آماده شد.");}
 function compareVersions(a,b){
  const aa=String(a||"0").split(".").map(x=>Number.parseInt(x,10)||0),bb=String(b||"0").split(".").map(x=>Number.parseInt(x,10)||0);
