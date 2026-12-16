@@ -1,11 +1,12 @@
 # Nava AI — Android
 
-A Persian, RTL, Android-first AI chat PWA. Install it from Chrome for Android as a standalone app. The project is deliberately focused on Android browser and Android-local runtimes.
+A Persian, RTL, Android-first AI assistant delivered as both a native Capacitor APK and an installable PWA. The native APK bundles the app interface locally and uses Android WebView; cloud AI services and model downloads require internet access.
 
 ## Features
 
 - ChatGPT-inspired mobile chat interface, RTL Persian UI and dark/light themes
 - Installable PWA with cached app shell
+- Automatic engine selection with fallback between configured Gemini, Puter, WebLLM and custom llmf options
 - Gemini API with live model discovery, streaming responses and Google Search tool support
 - Puter.js provider (no personal provider API key; account / service terms may apply)
 - WebLLM local browser inference on compatible Android WebGPU devices
@@ -15,12 +16,20 @@ A Persian, RTL, Android-first AI chat PWA. Install it from Chrome for Android as
 - Optional speech-to-text where supported by the browser
 - Cloudflare Pages Functions proxy for keeping Gemini key server-side
 
-## Install on Android
+## Install the native Android APK
 
-1. Deploy this repository to HTTPS using the included GitHub Pages workflow.
-2. Open the published URL in Chrome on Android.
-3. Open Chrome's menu and choose **Install app** (or **Add to Home screen**).
-4. Launch Nava AI from the home screen.
+1. Open the [latest Android release](https://github.com/Abolfazlsoltan/AI/releases/latest).
+2. Download `Nava-AI.apk` from the release assets.
+3. Open the downloaded APK on Android and approve installation. Android may ask you to allow installs from the app used to open the file.
+4. Launch Nava AI from the app drawer.
+
+The app checks for newer published versions when it starts and also has a manual check under **Settings → برنامه و به‌روزرسانی**. Android still requires the user to confirm installation of an APK; applications cannot silently install their own updates. The first APK built with the persistent personal signing key may need to replace an older test APK: uninstall the earlier test build first if Android reports a signature conflict.
+
+### Install the PWA instead
+
+1. Open the published GitHub Pages URL in Chrome for Android.
+2. Open Chrome's menu and choose **Install app** (or **Add to Home screen**).
+3. Launch Nava AI from the home screen.
 
 The UI and PWA shell can reopen offline after first installation, but cloud AI providers need an internet connection. WebLLM downloads its model on first use and then runs inference locally when the device/browser supports WebGPU.
 
@@ -84,14 +93,14 @@ MIT. The UI and application code are original; no third-party application source
 
 ## Build the native Android APK
 
-The repository also builds a native Android package with Capacitor and GitHub Actions. This is an Android APK (not a browser shortcut): the web UI is bundled inside the Android application.
+The repository also builds a native Android package with Capacitor and GitHub Actions. The APK contains the web UI as local assets; it is not a browser shortcut.
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Nava AI Android APK** and open the latest successful run.
-3. In **Artifacts**, download **Nava-AI-Android-APK** and extract `app-debug.apk`.
+3. In **Artifacts**, download **Nava-AI-Android-APK** and extract `Nava-AI.apk`.
 4. Open the APK on your Android phone and approve installation when Android asks.
 
-Every push to `main` starts an APK build. You can also start one manually with **Run workflow**. Pull requests run the same build as a verification check. The current artifact is a debug-signed APK suitable for personal installation and testing; a Play Store release needs a separately configured release-signing key.
+Every push to `main` starts an APK build. You can also start one manually with **Run workflow**. Pull requests run the same build as a verification check. The workflow signs personal APK builds with a persistent debug key cached in GitHub Actions so subsequent builds can update the same installation. This is a personal/testing signature, not a Play Store production signing key.
 
 ### Native app notes
 
@@ -99,4 +108,5 @@ Every push to `main` starts an APK build. You can also start one manually with *
 - Gemini direct mode works with the user's own Gemini API key. A secure proxy must be hosted separately and its full HTTPS origin entered in the app settings; GitHub Pages does not execute the included Cloudflare Functions.
 - Puter.js and WebLLM load their runtime/model assets from their supported remote sources. First use needs internet access; WebLLM additionally depends on Android WebView/WebGPU and available memory.
 - The llmf option needs a compatible local endpoint. Android cleartext-HTTP and loopback restrictions may require additional native configuration for a Termux endpoint.
-- Google/phone account sign-in is not included in this personal, local-first build. It should not be represented as active until a real authentication backend is configured.
+- Phone-number sign-in and cloud synchronization are not enabled. Real SMS verification requires a configured authentication backend and SMS provider; the app explicitly labels this instead of pretending that a local PIN is a verified phone login.
+- GitHub Actions publishes or refreshes the stable `android-latest` release on each successful main-branch build. The release includes the APK and version metadata. A scheduled build refreshes the signing-key cache so personal update signatures remain available.
