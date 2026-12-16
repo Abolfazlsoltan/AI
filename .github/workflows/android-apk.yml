@@ -30,6 +30,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Read app version
+        id: app-version
+        run: echo "version=$(node -p \"require('./package.json').version\")" >> "$GITHUB_OUTPUT"
+
       - name: Prepare web application
         run: npm run prepare:web
 
@@ -40,6 +44,12 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
       - name: Restore persistent personal signing key
         uses: actions/cache@v4
@@ -53,12 +63,6 @@ jobs:
           if [ ! -f .ci-signing/debug.keystore ]; then
             keytool -genkeypair -v -keystore .ci-signing/debug.keystore -storepass nava-debug-store -keypass nava-debug-key -alias nava-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Nava AI Personal Build,O=Nava AI,C=DE"
           fi
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
 
       - name: Install Android SDK packages
         shell: bash
@@ -88,6 +92,7 @@ jobs:
           sha256sum "$APK"
           mkdir -p dist
           cp "$APK" dist/Nava-AI.apk
+          cp app-version.json dist/app-version.json
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
@@ -102,15 +107,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Nava AI — Latest Android APK
+          name: Nava AI v${{ steps.app-version.outputs.version }} — Latest Android APK
           body: |
             This release is automatically refreshed from the latest successful build on the main branch.
 
+            - Application version: ${{ steps.app-version.outputs.version }}
             - Installable APK: Nava-AI.apk
             - Signed with the repository's persistent personal debug key for in-place updates on this device.
             - This is a personal/testing build, not a Play Store production release.
           target_commitish: ${{ github.sha }}
-          files: dist/Nava-AI.apk
+          files: |
+            dist/Nava-AI.apk
+            dist/app-version.json
           overwrite_files: true
           fail_on_unmatched_files: true
           make_latest: true
