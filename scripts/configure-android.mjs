@@ -63,7 +63,7 @@ if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+$/.test(javaPackage)) {
 const activityPath = resolve(root, "android/app/src/main/java", ...javaPackage.split("."), "MainActivity.java");
 let activity = await readFile(activityPath, "utf8");
 if (!activity.includes("// Nava AI: support JavaScript auth popups inside the Android WebView.")) {
-  const packageLine = activity.match(/^package\\s+[\\w.]+\\s*;/m);
+  const packageLine = activity.match(/^package\s+[\w.]+\s*;/m);
   if (!packageLine) throw new Error("Could not locate MainActivity package declaration.");
   const imports = [
     "import android.app.Dialog;",
