@@ -131,10 +131,38 @@ async function streamPuter(messages,s,signal,onChunk){
  return all;
 }
 async function streamWebLLM(messages,s,signal,onChunk,onProgress){
- if(!navigator.gpu)throw new Error("WebGPU این گوشی یا مرورگر فعال نیست.");if(state.webllm&&state.webllmModel===s.localModel)return runLocal();
- if(state.webllm){try{await state.webllm.unload();}catch{}state.webllm=null;}
- onProgress("در حال دریافت موتور WebLLM…");const webllm=await import("https://esm.run/@mlc-ai/web-llm");
- state.webllm=await webllm.CreateMLCEngine(s.localModel,{initProgressCallback:r=>onProgress(r.text||"در حال دانلود مدل…")});state.webllmModel=s.localModel;return runLocal();
+ if(!navigator.gpu)throw new Error("این مرورگر WebGPU را فعال نکرده است. WebLLM روی این دستگاه قابل اجرا نیست؛ از Puter یا Gemini استفاده کن.");
+ if(state.webllm&&state.webllmModel===s.localModel)return runLocal();
+ if(state.webllm){try{await state.webllm.unload();}catch{}state.webllm=null;state.webllmModel=null;}
+ onProgress("در حال بررسی کارت گرافیک و آماده‌سازی WebGPU…");
+ let adapter;
+ try{adapter=await navigator.gpu.requestAdapter();}catch(error){throw new Error("بررسی WebGPU ناموفق بود: "+(error?.message||"خطای کارت گرافیک"));}
+ if(!adapter)throw new Error("مرورگر WebGPU را نشان می‌دهد، اما کارت گرافیک سازگار پیدا نشد. در این دستگاه از Puter یا Gemini استفاده کن.");
+ if(signal.aborted)throw new DOMException("Aborted","AbortError");
+ onProgress("در حال بارگذاری موتور WebLLM…");
+ let webllm;
+ try{webllm=await import("https://esm.run/@mlc-ai/web-llm");}
+ catch(error){throw new Error("بارگذاری کتابخانه WebLLM ناموفق بود. اینترنت یا دسترسی به CDN را بررسی کن. "+(error?.message||""));}
+ onProgress("در حال آماده‌سازی مدل؛ دریافت فایل‌های مدل ممکن است در اولین اجرا چند دقیقه طول بکشد…");
+ try{
+  const engine=await webllm.CreateMLCEngine(s.localModel,{initProgressCallback:r=>{
+   const raw=String(r?.text||"").trim();
+   const percent=Number.isFinite(r?.progress)?" "+Math.round(r.progress*100)+"٪":"";
+   let message=raw;
+   if(/start to fetch params|fetch(ing)? params|download(ing)? params/i.test(raw))message="در حال دانلود وزن‌های مدل از اینترنت";
+   else if(/fetch(ing)? tokenizer|tokenizer/i.test(raw))message="در حال دریافت واژه‌نامهٔ مدل";
+   else if(/load(ing)? model|initializ/i.test(raw))message="در حال بارگذاری مدل روی کارت گرافیک";
+   else if(!message)message="در حال آماده‌سازی مدل";
+   onProgress(message+percent+"…");
+  }});
+  if(signal.aborted){try{await engine.unload();}catch{}throw new DOMException("Aborted","AbortError");}
+  state.webllm=engine;state.webllmModel=s.localModel;
+  onProgress("مدل آماده شد؛ در حال تولید پاسخ…");
+ }catch(error){
+  if(error?.name==="AbortError")throw error;
+  throw new Error("آماده‌سازی مدل WebLLM کامل نشد. اتصال اینترنت، فضای خالی دستگاه و سازگاری WebGPU را بررسی کن. جزئیات: "+(error?.message||String(error)));
+ }
+ return runLocal();
  async function runLocal(){const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
  const stream=await state.webllm.chat.completions.create({messages:list,temperature:Number(s.temperature),max_tokens:1200,stream:true});let all="";for await(const ch of stream){if(signal.aborted)break;const part=ch.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}return all;}
 }
