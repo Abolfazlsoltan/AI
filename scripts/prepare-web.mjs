@@ -10,6 +10,7 @@ const files = [
   "gemini.js",
   "styles.css",
   "manifest.webmanifest",
+  "app-version.json",
   "sw.js"
 ];
 
