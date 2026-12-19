@@ -107,6 +107,6 @@ Every push to `main` starts an APK build. You can also start one manually with *
 - The app's HTML, CSS, JavaScript and icon assets are packaged locally in the APK.
 - Gemini direct mode works with the user's own Gemini API key. A secure proxy must be hosted separately and its full HTTPS origin entered in the app settings; GitHub Pages does not execute the included Cloudflare Functions.
 - Puter.js and WebLLM load their runtime/model assets from their supported remote sources. First use needs internet access; WebLLM additionally depends on Android WebView/WebGPU and available memory.
-- The llmf option needs a compatible local endpoint. Android cleartext-HTTP and loopback restrictions may require additional native configuration for a Termux endpoint.
+- The GGUF API option can use a temporary Colab Quick Tunnel from Android; local Termux endpoints may still require Android cleartext-HTTP, loopback and CORS configuration.
 - Phone-number sign-in and cloud synchronization are not enabled. Real SMS verification requires a configured authentication backend and SMS provider; the app explicitly labels this instead of pretending that a local PIN is a verified phone login.
 - GitHub Actions publishes or refreshes the stable `android-latest` release on each successful main-branch build. The release includes the APK and version metadata. A scheduled build refreshes the signing-key cache so personal update signatures remain available.
