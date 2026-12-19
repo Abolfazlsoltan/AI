@@ -15,7 +15,7 @@ Manual provider selection remains available in Settings for troubleshooting, but
 | Gemini | Cloud API | Free tier is quota-limited; key in direct mode is only for personal use. |
 | Puter.js | JavaScript SDK in Android browser | No personal API key, but not guaranteed free/unlimited; user account, service policy and selected model determine availability/cost. |
 | WebLLM | In-browser WebGPU | Requires supported Android Chrome/GPU and free memory. Model files are large; some phones fail during GPU pipeline initialization. |
-| llmf | Python/Termux on Android + OpenAI-compatible local endpoint | Requires the user to install/run Python/Termux service and configure endpoint CORS. The PWA does not install or run Termux. |
+| GGUF API (llmf provider) | OpenAI-compatible llama.cpp endpoint; local Termux or remote Colab | Remote Colab uses a temporary Cloudflare Quick Tunnel and a bearer key; it is not always-on. Quick Tunnel requests use non-streaming JSON. |
 
 Apple Private Cloud Compute and Windows Foundry Local are not included because they are not Android runtimes. llamadart is a Flutter/Dart native-app route, not a drop-in PWA module; it can be used in a separate native Android APK in a later project stage. LiteRT.js is not shown as a chat provider until a supported conversational model/runtime adapter is validated on Android devices.
 
@@ -27,16 +27,18 @@ Puter is loaded on demand from its official CDN. It may show an account sign-in 
 
 The app offers two small WebLLM prebuilt model choices. The first message downloads model/runtime assets. Keep the app open and connected to Wi-Fi during first load. WebGPU availability is not a guarantee of successful model initialization; device GPU drivers, memory pressure and browser versions can still cause failures. Use Gemini/Puter when the local model cannot initialize.
 
-## llmf on Android / Termux
+## OpenAI-compatible GGUF endpoint: Colab or local server
 
-llmf is a separate Python package that can run in Termux and can expose a local OpenAI-compatible HTTP endpoint. This app only calls that endpoint; it does not install or control Termux. Set the endpoint base URL in Settings → Engine → llmf, and make sure the server:
-- listens on 127.0.0.1 (or the chosen local interface),
-- exposes /v1/chat/completions,
-- supports streaming SSE responses,
-- allows CORS for the app's origin,
-- is protected from other apps/devices on the network.
+The existing custom endpoint client can connect to an OpenAI-compatible llama.cpp server. For an online Abliterated model, NavaAI now includes a setup guide for the Apache-2.0-licensed [Free LLM Colab Playground](https://github.com/CodeyNotFound/free-llm-colab-playground). Start its notebook in a free Google Colab GPU runtime, choose a GGUF repository/file, start the model, then create the optional Cloudflare Quick Tunnel and copy its Base URL, API Key and Model ID into NavaAI Settings → اتصال هوش مصنوعی → مدل GGUF · ابری/محلی.
 
-The package describes its free endpoints as public and unofficial; they can throttle, disappear or change and prompts are sent to third parties. Do not send sensitive information through anonymous free endpoints.
+Recommended model preset:
+- Repository: `prithivMLmods/Qwen3-4B-2507-abliterated-GGUF`
+- Instruct file: `Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf` (~2.5 GB per its model card)
+- Initial context: 4096
+
+The model remains on the Colab runtime; it is not downloaded to Android. The Cloudflare Quick Tunnel URL and Colab runtime are temporary. NavaAI detects `*.trycloudflare.com` and sends `stream: false`, because Quick Tunnels do not support SSE. Other compatible endpoints continue using streaming SSE. The local Termux option remains supported through the same endpoint fields.
+
+Read [COLAB_ABLITERATED_SETUP.md](./COLAB_ABLITERATED_SETUP.md) for exact steps, limitations and security guidance. Do not publish the temporary URL or API key. Colab does not guarantee GPU availability or 24/7 sessions, and a terminated runtime must be started again.
 
 ## Android install
 
