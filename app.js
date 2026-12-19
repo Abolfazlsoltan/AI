@@ -180,11 +180,12 @@ function normalizeLlmfBase(value){
 async function streamLlmf(messages,s,signal,onChunk){
  const base=normalizeLlmfBase(s.llmfEndpoint);if(!base)throw new Error("آدرس endpoint را وارد کن.");
  const headers={"Content-Type":"application/json"};if(s.llmfKey)headers.Authorization="Bearer "+s.llmfKey;
+ let model=(s.llmfModel||"auto").trim();if(!model||model==="auto"){const modelsRes=await fetch(base+"/models",{headers,signal});if(!modelsRes.ok)throw new Error("دریافت شناسهٔ مدل از سرور ناموفق بود (HTTP "+modelsRes.status+").");const modelsData=await modelsRes.json();model=(modelsData.data||[]).map(x=>x.id).find(Boolean)||"";if(!model)throw new Error("سرور هیچ مدل فعالی در /v1/models اعلام نکرد.");}
  const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});
  for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
  let quickTunnel=false;try{quickTunnel=new URL(base).hostname.toLowerCase().endsWith(".trycloudflare.com");}catch{}
  const useStream=!quickTunnel;
- const res=await fetch(base+"/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model:s.llmfModel||"auto",messages:list,stream:useStream,temperature:Number(s.temperature)})});
+ const res=await fetch(base+"/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model,messages:list,stream:useStream,temperature:Number(s.temperature)})});
  if(!res.ok){let detail="";try{const data=await res.json();detail=data?.error?.message||data?.message||"";}catch{}throw new Error("Endpoint با کد "+res.status+" پاسخ داد. "+detail+" آدرس، کلید API و وضعیت سرور را بررسی کن.");}
  if(!res.body)throw new Error("پاسخ API در دسترس نیست.");
  if(!useStream){
