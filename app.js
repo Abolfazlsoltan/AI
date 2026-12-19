@@ -37,7 +37,7 @@ function markdown(source){
  fp();fl();return out.join("");
 }
 function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
-const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux",qwen:"Qwen3 Abliterated · ابری"}[state.settings.provider]||"هوش مصنوعی");
+const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"مدل GGUF · ابری/محلی",qwen:"Qwen3 Abliterated · ابری"}[state.settings.provider]||"هوش مصنوعی");
 function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?true:s.provider==="qwen"?true:!!s.llmfEndpoint;}
 function connectionUI(){
  const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.provider==="qwen"?s.qwenModel:s.llmfModel;
@@ -167,11 +167,46 @@ async function streamWebLLM(messages,s,signal,onChunk,onProgress){
  const stream=await state.webllm.chat.completions.create({messages:list,temperature:Number(s.temperature),max_tokens:1200,stream:true});let all="";for await(const ch of stream){if(signal.aborted)break;const part=ch.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}return all;}
 }
 async function streamLlmf(messages,s,signal,onChunk){
- const base=(s.llmfEndpoint||"").replace(/\/+$/,"");if(!base)throw new Error("آدرس endpoint را وارد کن.");const headers={"Content-Type":"application/json"};if(s.llmfKey)headers.Authorization="Bearer "+s.llmfKey;
- const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
- const res=await fetch(base+"/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model:s.llmfModel||"auto",messages:list,stream:true,temperature:Number(s.temperature)})});
- if(!res.ok)throw new Error("Endpoint با کد "+res.status+" پاسخ داد. CORS و سرور را بررسی کن.");if(!res.body)throw new Error("پاسخ جریانی در دسترس نیست.");
- const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;let obj;try{obj=JSON.parse(raw);}catch{continue;}if(obj.error)throw new Error(obj.error.message||"خطای llmf");const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}}rd.releaseLock();return all;
+ const base=(s.llmfEndpoint||"").replace(/\/+$/,"");if(!base)throw new Error("آدرس endpoint را وارد کن.");
+ const headers={"Content-Type":"application/json"};if(s.llmfKey)headers.Authorization="Bearer "+s.llmfKey;
+ const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});
+ for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
+ let quickTunnel=false;try{quickTunnel=new URL(base).hostname.toLowerCase().endsWith(".trycloudflare.com");}catch{}
+ const useStream=!quickTunnel;
+ const res=await fetch(base+"/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model:s.llmfModel||"auto",messages:list,stream:useStream,temperature:Number(s.temperature)})});
+ if(!res.ok){let detail="";try{const data=await res.json();detail=data?.error?.message||data?.message||"";}catch{}throw new Error("Endpoint با کد "+res.status+" پاسخ داد. "+detail+" آدرس، کلید API و وضعیت سرور را بررسی کن.");}
+ if(!res.body)throw new Error("پاسخ API در دسترس نیست.");
+ if(!useStream){
+  const data=await res.json();
+  if(data?.error)throw new Error(data.error.message||"خطای API مدل");
+  const answer=data?.choices?.[0]?.message?.content;
+  if(typeof answer!=="string"||!answer.trim())throw new Error("API مدل پاسخ متنی معتبری برنگرداند.");
+  onChunk(answer);return answer;
+ }
+ const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";
+ try{
+  while(true){
+   if(signal?.aborted)throw new DOMException("Aborted","AbortError");
+   const {value,done}=await rd.read();if(done)break;
+   buf+=dec.decode(value,{stream:true});
+   const lines=buf.split(/\r?\n/);buf=lines.pop()||"";
+   for(const line of lines){
+    if(!line.startsWith("data:"))continue;
+    const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;
+    let obj;try{obj=JSON.parse(raw);}catch{continue;}
+    if(obj.error)throw new Error(obj.error.message||"خطای مدل");
+    const part=obj.choices?.[0]?.delta?.content||"";
+    if(part){all+=part;onChunk(part);}
+   }
+  }
+  if(buf.startsWith("data:")){
+   const raw=buf.slice(5).trim();if(raw&&raw!=="[DONE]"){
+    try{const obj=JSON.parse(raw);const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}catch{}
+   }
+  }
+ }finally{rd.releaseLock();}
+ if(!all.trim())throw new Error("API مدل پاسخ متنی برنگرداند.");
+ return all;
 }
 function abortable(promise,signal){
  if(signal.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
