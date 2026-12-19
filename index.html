@@ -180,6 +180,7 @@
           <option value="puter">Puter.js · بدون کلید شخصی</option>
           <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
           <option value="llmf">llmf · سرور محلی Termux</option>
+          <option value="qwen">Qwen3 Abliterated · ابری (Hugging Face)</option>
         </select>
         <div class="data-card puter-account-card">
           <div><strong>وضعیت حساب Puter</strong><small id="puter-auth-status" role="status">در حال آماده‌سازی سرویس Puter…</small></div>
@@ -237,6 +238,16 @@
           <input class="field-control" id="llmf-key" type="password" placeholder="اختیاری" autocomplete="off">
           <p class="field-help">این گزینه فقط به endpoint خودت وصل می‌شود؛ PWA پایتون یا Termux را نصب و اجرا نمی‌کند. endpoint باید CORS را برای دامنهٔ این برنامه بپذیرد. از endpointهای عمومی ناشناس برای اطلاعات محرمانه استفاده نکن.</p>
           <a class="external-link" href="https://pypi.org/project/llmf/" target="_blank" rel="noopener noreferrer">راهنمای llmf برای Termux / Android ↗</a>
+        </div>
+        <div id="qwen-options" hidden>
+          <label class="field-label" for="qwen-model">نام مدل</label>
+          <input class="field-control" id="qwen-model" type="text" value="Qwen3-4B-2507-abliterated" spellcheck="false">
+          <label class="field-label" for="qwen-endpoint">آدرس برنامهٔ Nava AI / API (اختیاری)</label>
+          <input class="field-control" id="qwen-endpoint" type="url" placeholder="خالی = همین دامنهٔ برنامه">
+          <label class="field-label" for="qwen-proxy-token">توکن دسترسی برنامه (در صورت تنظیم)</label>
+          <input class="field-control" id="qwen-proxy-token" type="password" placeholder="APP_ACCESS_TOKEN" autocomplete="off">
+          <p class="field-help">مدل روی گوشی نصب نمی‌شود. این اتصال از API ابری اختصاصی llama.cpp روی Hugging Face استفاده می‌کند. مدیر سرویس باید QWEN_ENDPOINT_URL و QWEN_API_TOKEN و APP_ACCESS_TOKEN را در Cloudflare تنظیم کند. توکن Hugging Face هرگز نباید داخل برنامه یا مخزن قرار گیرد.</p>
+          <a class="external-link" href="https://huggingface.co/prithivMLmods/Qwen3-4B-2507-abliterated-GGUF" target="_blank" rel="noopener noreferrer">صفحهٔ مدل در Hugging Face ↗</a>
         </div>
         <div class="settings-actions connection-actions">
           <button class="outline-button" type="button" id="test-connection">آزمایش اتصال</button>
