@@ -231,11 +231,11 @@
         <div id="llmf-options" hidden>
           <label class="field-label" for="llmf-endpoint">آدرس Base URL سرویس مدل</label>
           <input class="field-control" id="llmf-endpoint" type="url" value="http://127.0.0.1:8000/v1" placeholder="https://…trycloudflare.com/v1">
-          <label class="field-label" for="llmf-model">نام مدل</label>
-          <input class="field-control" id="llmf-model" type="text" value="auto" spellcheck="false">
+          <label class="field-label" for="llmf-model">Model ID (از بخش Connect apps)</label>
+          <input class="field-control" id="llmf-model" type="text" value="auto" placeholder="Model ID را از Colab کپی کن" spellcheck="false">
           <label class="field-label" for="llmf-key">کلید API / Bearer Token</label>
-          <input class="field-control" id="llmf-key" type="password" placeholder="اختیاری" autocomplete="off">
-          <p class="field-help">به یک API سازگار با OpenAI وصل می‌شود؛ هم سرور محلی llama.cpp و هم مدل ابری موقت Colab قابل‌استفاده‌اند. برای Quick Tunnel کلید را وارد کن؛ NavaAI پاسخ را به‌صورت غیرجریانی می‌گیرد چون تونل رایگان SSE را پشتیبانی نمی‌کند. آدرس و کلید موقت را محرمانه نگه دار.</p>
+          <input class="field-control" id="llmf-key" type="password" placeholder="برای Colab لازم است" autocomplete="off">
+          <p class="field-help">به یک API سازگار با OpenAI وصل می‌شود؛ هم سرور محلی llama.cpp و هم مدل ابری موقت Colab قابل‌استفاده‌اند. Base URL را با /v1 وارد کن و Model ID را دقیقاً از Connect apps کپی کن. برای Quick Tunnel کلید لازم است؛ NavaAI پاسخ را غیرجریانی می‌گیرد چون تونل رایگان SSE را پشتیبانی نمی‌کند. آدرس و کلید موقت را محرمانه نگه دار.</p>
           <a class="external-link" href="https://colab.research.google.com/github/CodeyNotFound/free-llm-colab-playground/blob/main/colab/Free_LLM_Colab_Playground.ipynb" target="_blank" rel="noopener noreferrer">راه‌اندازی رایگان سرور مدل GGUF در Google Colab ↗</a>
           <a class="external-link" href="./COLAB_ABLITERATED_SETUP.md" target="_blank" rel="noopener noreferrer">راهنمای اتصال مدل Abliterated به NavaAI ↗</a>
         </div>
