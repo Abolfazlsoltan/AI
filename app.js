@@ -327,7 +327,8 @@ function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-sche
 async function testConnection(){
  const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
  try{
-  if(s.provider==="abliterated"){const res=await fetch("https://api.kitani.ai/v1/models",{headers:{Authorization:"Bearer "+s.kitaniKey}});if(!res.ok)throw new Error("Kitani با کد "+res.status+" پاسخ داد؛ کلید API و وضعیت حساب را بررسی کن.");const payload=await res.json();const models=Array.isArray(payload.data)?payload.data:Array.isArray(payload.models)?payload.models:[];if(!models.some(m=>m.id===s.kitaniModel))throw new Error("مدل Abliterated موردنظر در فهرست API این حساب موجود نیست؛ هیچ مدل دیگری انتخاب نمی‌شود.");status.textContent="اتصال موفق؛ مدل دقیق Abliterated در فهرست API حساب پیدا شد.";}\n  else if(s.provider==="auto"){
+  if(s.provider==="abliterated"){const res=await fetch("https://api.kitani.ai/v1/models",{headers:{Authorization:"Bearer "+s.kitaniKey}});if(!res.ok)throw new Error("Kitani با کد "+res.status+" پاسخ داد؛ کلید API و وضعیت حساب را بررسی کن.");const payload=await res.json();const models=Array.isArray(payload.data)?payload.data:Array.isArray(payload.models)?payload.models:[];if(!models.some(m=>m.id===s.kitaniModel))throw new Error("مدل Abliterated موردنظر در فهرست API این حساب موجود نیست؛ هیچ مدل دیگری انتخاب نمی‌شود.");status.textContent="اتصال موفق؛ مدل دقیق Abliterated در فهرست API حساب پیدا شد.";}
+  else if(s.provider==="auto"){
    const ready=[];
    if(s.connectionMode==="proxy"?!!s.proxyUrl:!!s.apiKey){try{const models=await listGeminiModels(s);ready.push("Gemini ("+models.length.toLocaleString("fa-IR")+" مدل)");}catch(e){ready.push("Gemini نیازمند بررسی: "+e.message);}}
    ready.push("Puter به‌صورت خودکار اجرا نمی‌شود تا صفحهٔ ورود خارجی باز نشود.");
