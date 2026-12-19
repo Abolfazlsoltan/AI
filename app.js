@@ -1,6 +1,5 @@
 import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, clearAllChats } from "./db.js";
 import { listGeminiModels, streamGemini } from "./gemini.js";
-import { streamQwen } from "./qwen.js";
 const $ = (s) => document.querySelector(s);
 const APP_VERSION = "1.2.3";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
@@ -194,7 +193,6 @@ async function runAI(messages,assistant){
   ...(geminiAvailable?["gemini"]:[]),
   "puter",
   ...(llmfAvailable?["llmf"]:[]),
-  ...((s.qwenEndpoint||s.qwenProxyToken)?["qwen"]:[])
  ];
  const candidates=automatic
   ?[...(state.webllm&&state.webllmModel===s.localModel?["webllm"]:[]),...remoteFallbacks]
@@ -213,7 +211,6 @@ async function runAI(messages,assistant){
     else if(provider==="puter")request=streamPuter(messages,s,controller.signal,chunk);
     else if(provider==="webllm")request=streamWebLLM(messages,s,controller.signal,chunk,progress);
     else if(provider==="llmf")request=streamLlmf(messages,s,controller.signal,chunk);
-    else if(provider==="qwen")request=streamQwen({messages,settings:s,signal:controller.signal,onChunk});
     else throw new Error("موتور انتخاب‌شده پشتیبانی نمی‌شود.");
     const answer=await abortable(request,controller.signal);
     assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
@@ -352,7 +349,7 @@ function fileRead(file){return new Promise((resolve,reject)=>{const r=new FileRe
 async function filesSelected(e){for(const f of [...e.target.files||[]]){if(f.size>12*1024*1024){toast("حداکثر حجم هر فایل ۱۲ مگابایت است: "+f.name,true);continue;}try{const type=f.type||(f.name.toLowerCase().endsWith(".pdf")?"application/pdf":"application/octet-stream");state.attachments.push({id:uid(),name:f.name,mimeType:type,...await fileRead(f)});}catch(err){toast(err.message,true);}}e.target.value="";drawAttachments();}
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.",true);return;}if(state.recognition){state.recognition.stop();return;}const r=new SR();r.lang="fa-IR";r.interimResults=true;r.onresult=e=>{let v="";for(let i=e.resultIndex;i<e.results.length;i++)v+=e.results[i][0].transcript;$("#prompt-input").value=v;resizePrompt();};r.onerror=()=>toast("دسترسی به میکروفون ممکن نشد.",true);r.onend=()=>{$("#voice-button").classList.remove("recording");state.recognition=null;};state.recognition=r;$("#voice-button").classList.add("recording");try{r.start();}catch{state.recognition=null;$("#voice-button").classList.remove("recording");}}
 async function init(){
- state.settings={...defaults,...await getSettings()};applyTheme(state.settings.theme);state.chats=await getAllChats();
+ state.settings={...defaults,...await getSettings()};if(state.settings.provider==="qwen")state.settings.provider="auto";applyTheme(state.settings.theme);state.chats=await getAllChats();
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
  fillForm();connectionUI();
  loadPuter().then(updatePuterAuthStatus).catch(()=>updatePuterAuthStatus());
