@@ -6,7 +6,7 @@ A Persian, RTL, Android-first AI assistant delivered as both a native Capacitor 
 
 - ChatGPT-inspired mobile chat interface, RTL Persian UI and dark/light themes
 - Installable PWA with cached app shell
-- Automatic engine selection with fallback between configured Gemini, Puter, WebLLM and custom llmf options
+- Dedicated Kitani API connection to the exact Qwen4 35B A3B Abliterated model; no standard-model or provider fallback
 - Gemini API with live model discovery, streaming responses and Google Search tool support
 - Puter.js provider (no personal provider API key; account / service terms may apply)
 - WebLLM local browser inference on compatible Android WebGPU devices
@@ -33,16 +33,18 @@ The app checks for newer published versions when it starts and also has a manual
 
 The UI and PWA shell can reopen offline after first installation, but cloud AI providers need an internet connection. WebLLM downloads its model on first use and then runs inference locally when the device/browser supports WebGPU.
 
-## Choose an AI engine
+## Connect the Abliterated model
 
-Open **Settings → اتصال هوش مصنوعی**:
+Nava AI is configured to use only `qwen/qwen4-35b-a3b-abliterated` through Kitani's OpenAI-compatible API. It does not automatically switch to Gemini, a standard Qwen model, a local model or another provider. If the selected model is unavailable, the chat reports an error instead of silently falling back.
 
-- **Gemini** — create a key in [Google AI Studio](https://aistudio.google.com/app/apikey). Direct mode stores it in this browser's IndexedDB and is intended for personal use only. For a safer deployment use the Cloudflare proxy described below. Gemini free access has model-specific quota/rate limits; it is not unlimited.
-- **Puter.js** — loaded on demand from the official CDN. It avoids your own API key, but it does not guarantee every model is free or unlimited. Puter's user-pays model, account flow and model availability determine usage and potential charges.
-- **WebLLM** — runs a small selected model in the browser with WebGPU, without an inference server or API key. Model download and memory use can be significant; Android GPU/driver compatibility varies, so it may fail even when WebGPU is exposed.
-- **llmf** — connect this app to your own OpenAI-compatible endpoint, for example a local Termux service. Nava AI does not install or manage Python/Termux. The endpoint must expose /v1/chat/completions, support streaming SSE and allow requests from this app's origin. CORS and Android loopback/mixed-content rules may require local server configuration.
+1. Create a free account at [Kitani](https://kitani.ai/) and verify your email.
+2. Create an API key in the Kitani dashboard.
+3. In Nava AI, open **Settings → اتصال هوش مصنوعی** and paste the key.
+4. Use **آزمایش اتصال** to confirm the exact Abliterated model is listed for your account, then save.
 
-See [ANDROID_ENGINES.md](./ANDROID_ENGINES.md) for engine details and trade-offs.
+The advertised free tier has daily and per-minute limits, and free capacity depends on available shared inference capacity. The app does not download model weights to the phone. Prompts are sent to Kitani and its serving infrastructure. On the shared free tier, independent miners may process requests, so do not send passwords, private keys, financial details or sensitive personal information.
+
+The previous Gemini, Puter, WebLLM and custom endpoint implementations remain in the codebase for compatibility, but are not exposed as selectable providers in this build.
 
 ## Deploy the static PWA with GitHub Pages
 

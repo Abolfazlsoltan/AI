@@ -175,17 +175,22 @@
         <label class="field-label" for="provider-select">موتور هوش مصنوعی</label>
         <p class="field-help">در حالت خودکار، برنامه موتورهای در دسترس را خودش بررسی می‌کند و هنگام خطا به گزینهٔ بعدی می‌رود.</p>
         <select class="field-control" id="provider-select">
-          <option value="auto">انتخاب خودکار و جابه‌جایی هوشمند</option>
-          <option value="gemini">Google Gemini · ابری</option>
-          <option value="puter">Puter.js · بدون کلید شخصی</option>
-          <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
-          <option value="llmf">llmf · سرور محلی Termux</option>
+          <option value="abliterated">فقط مدل Abliterated · آنلاین</option>
         </select>
-        <div class="data-card puter-account-card">
+        <div id="abliterated-options">
+          <label class="field-label" for="kitani-key">کلید API سرویس Kitani</label>
+          <input class="field-control" id="kitani-key" type="password" placeholder="کلید API را اینجا وارد کن" autocomplete="off" spellcheck="false">
+          <p class="field-help">برای دریافت کلید رایگان، در <a href="https://kitani.ai/" target="_blank" rel="noopener noreferrer">Kitani</a> حساب بساز و ایمیلت را تأیید کن؛ سپس API Key را در همین دستگاه وارد کن. پلن رایگان سهمیه دارد و ظرفیت سرویس ممکن است تغییر کند.</p>
+          <div class="data-card">
+            <div><strong>مدل قفل‌شده</strong><small id="kitani-model">qwen/qwen4-35b-a3b-abliterated</small></div>
+          </div>
+          <p class="field-help">هیچ مدل معمولی یا سرویس جایگزینی استفاده نمی‌شود. اگر مدل یا سرویس در دسترس نباشد، پاسخ خطا می‌گیری. در پلن رایگان، درخواست‌ها ممکن است توسط ماینرهای مستقل پردازش شوند و حریم خصوصی آن‌ها مانند سرویس محرمانهٔ سازمانی تضمین‌شده نیست؛ رمزها، اطلاعات مالی یا پیام‌های حساس نفرست.</p>
+        </div>
+        <div class="data-card puter-account-card" hidden>
           <div><strong>وضعیت حساب Puter</strong><small id="puter-auth-status" role="status">در حال آماده‌سازی سرویس Puter…</small></div>
           <button class="outline-button" type="button" id="puter-sign-in" disabled>ورود به Puter</button>
         </div>
-        <p class="field-help">ورود Puter فقط با زدن همین دکمه آغاز می‌شود؛ هنگام ارسال پیام، برنامه خودش پنجره یا وب‌سایت ورود را باز نمی‌کند.</p>
+        <p class="field-help" hidden>ورود Puter فقط با زدن همین دکمه آغاز می‌شود؛ هنگام ارسال پیام، برنامه خودش پنجره یا وب‌سایت ورود را باز نمی‌کند.</p>
         <div id="gemini-options">
         <label class="field-label" for="connection-mode">روش اتصال Gemini</label>
         <select class="field-control" id="connection-mode">
