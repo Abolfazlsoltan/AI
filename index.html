@@ -179,7 +179,7 @@
           <option value="gemini">Google Gemini · ابری</option>
           <option value="puter">Puter.js · بدون کلید شخصی</option>
           <option value="webllm">WebLLM · اجرای محلی با WebGPU</option>
-          <option value="llmf">llmf · سرور محلی Termux</option>
+          <option value="llmf">مدل GGUF · ابری/محلی (Colab / llama.cpp)</option>
           <option value="qwen" disabled>Qwen3 Abliterated · غیرفعال (نیازمند سرویس پولی)</option>
         </select>
         <div class="data-card puter-account-card">
@@ -230,14 +230,15 @@
           <a class="external-link" href="https://github.com/mlc-ai/web-llm" target="_blank" rel="noopener noreferrer">راهنمای WebLLM ↗</a>
         </div>
         <div id="llmf-options" hidden>
-          <label class="field-label" for="llmf-endpoint">آدرس OpenAI-compatible API</label>
-          <input class="field-control" id="llmf-endpoint" type="url" value="http://127.0.0.1:8000/v1" placeholder="http://127.0.0.1:8000/v1">
+          <label class="field-label" for="llmf-endpoint">آدرس Base URL سرویس مدل</label>
+          <input class="field-control" id="llmf-endpoint" type="url" value="http://127.0.0.1:8000/v1" placeholder="https://…trycloudflare.com/v1">
           <label class="field-label" for="llmf-model">نام مدل</label>
           <input class="field-control" id="llmf-model" type="text" value="auto" spellcheck="false">
-          <label class="field-label" for="llmf-key">کلید (در صورت نیاز)</label>
+          <label class="field-label" for="llmf-key">کلید API / Bearer Token</label>
           <input class="field-control" id="llmf-key" type="password" placeholder="اختیاری" autocomplete="off">
-          <p class="field-help">این گزینه فقط به endpoint خودت وصل می‌شود؛ PWA پایتون یا Termux را نصب و اجرا نمی‌کند. endpoint باید CORS را برای دامنهٔ این برنامه بپذیرد. از endpointهای عمومی ناشناس برای اطلاعات محرمانه استفاده نکن.</p>
-          <a class="external-link" href="https://pypi.org/project/llmf/" target="_blank" rel="noopener noreferrer">راهنمای llmf برای Termux / Android ↗</a>
+          <p class="field-help">به یک API سازگار با OpenAI وصل می‌شود؛ هم سرور محلی llama.cpp و هم مدل ابری موقت Colab قابل‌استفاده‌اند. برای Quick Tunnel کلید را وارد کن؛ NavaAI پاسخ را به‌صورت غیرجریانی می‌گیرد چون تونل رایگان SSE را پشتیبانی نمی‌کند. آدرس و کلید موقت را محرمانه نگه دار.</p>
+          <a class="external-link" href="https://colab.research.google.com/github/CodeyNotFound/free-llm-colab-playground/blob/main/colab/Free_LLM_Colab_Playground.ipynb" target="_blank" rel="noopener noreferrer">راه‌اندازی رایگان سرور مدل GGUF در Google Colab ↗</a>
+          <a class="external-link" href="./COLAB_ABLITERATED_SETUP.md" target="_blank" rel="noopener noreferrer">راهنمای اتصال مدل Abliterated به NavaAI ↗</a>
         </div>
         <div id="qwen-options" hidden>
           <label class="field-label" for="qwen-model">نام مدل</label>
