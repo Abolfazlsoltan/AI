@@ -1,4 +1,4 @@
-const CACHE_NAME = "nava-ai-shell-v3";
+const CACHE_NAME = "nava-ai-shell-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,7 +6,6 @@ const APP_SHELL = [
   "./app.js",
   "./db.js",
   "./gemini.js",
-  "./qwen.js",
   "./manifest.webmanifest",
   "./icons/icon.svg"
 ];
