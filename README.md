@@ -10,7 +10,7 @@ A Persian, RTL, Android-first AI assistant delivered as both a native Capacitor 
 - Gemini API with live model discovery, streaming responses and Google Search tool support
 - Puter.js provider (no personal provider API key; account / service terms may apply)
 - WebLLM local browser inference on compatible Android WebGPU devices
-- llmf-compatible local endpoint support for an Android Termux setup
+- OpenAI-compatible GGUF model API connection for local Termux/llama.cpp or temporary free Colab GPU runtimes
 - Conversation history in IndexedDB, search, delete, export, regenerate and copy
 - Image/PDF/text file attachments (Gemini), Markdown and code blocks
 - Optional speech-to-text where supported by the browser
@@ -40,9 +40,9 @@ Open **Settings → اتصال هوش مصنوعی**:
 - **Gemini** — create a key in [Google AI Studio](https://aistudio.google.com/app/apikey). Direct mode stores it in this browser's IndexedDB and is intended for personal use only. For a safer deployment use the Cloudflare proxy described below. Gemini free access has model-specific quota/rate limits; it is not unlimited.
 - **Puter.js** — loaded on demand from the official CDN. It avoids your own API key, but it does not guarantee every model is free or unlimited. Puter's user-pays model, account flow and model availability determine usage and potential charges.
 - **WebLLM** — runs a small selected model in the browser with WebGPU, without an inference server or API key. Model download and memory use can be significant; Android GPU/driver compatibility varies, so it may fail even when WebGPU is exposed.
-- **llmf** — connect this app to your own OpenAI-compatible endpoint, for example a local Termux service. Nava AI does not install or manage Python/Termux. The endpoint must expose /v1/chat/completions, support streaming SSE and allow requests from this app's origin. CORS and Android loopback/mixed-content rules may require local server configuration.
+- **GGUF API** — connect to an OpenAI-compatible llama.cpp endpoint. It works with a local Termux server or a temporary cloud model runtime from the Colab notebook. For Cloudflare Quick Tunnels Nava AI automatically requests non-streaming JSON because Quick Tunnels do not support SSE. The cloud runtime must be started manually and its temporary URL/key copied into settings.
 
-See [ANDROID_ENGINES.md](./ANDROID_ENGINES.md) for engine details and trade-offs.
+See [ANDROID_ENGINES.md](./ANDROID_ENGINES.md) for engine details and trade-offs. For free Colab hosting of Qwen3 Abliterated GGUF, follow [COLAB_ABLITERATED_SETUP.md](./COLAB_ABLITERATED_SETUP.md).
 
 ## Deploy the static PWA with GitHub Pages
 
@@ -71,7 +71,7 @@ This proxy includes a request-size limit and model-ID validation, but it is not 
 - Chats, settings and direct-mode API keys are stored in the current browser profile using IndexedDB.
 - There is no account system or cloud synchronization. Clearing site data removes local chats and settings.
 - Prompts and attachments are sent to the selected AI provider. Avoid sending passwords, private keys or other sensitive material.
-- Anonymous free endpoints used by llmf may be unofficial and unstable; do not send private information to them.
+- Temporary cloud endpoints such as Colab Quick Tunnels are public URLs protected by a bearer key and disappear when the runtime stops. Keep URL/key private and do not send sensitive information.
 
 ## Android-only scope
 
