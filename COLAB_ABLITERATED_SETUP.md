@@ -8,7 +8,7 @@
 
 **وضعیت آزمایش:** README همین پروژه تصریح می‌کند که بارگذاری کامل CUDA و رفتار خطای کمبود حافظه هنوز باید روی یک Colab T4 واقعی end-to-end اعتبارسنجی شود. بنابراین این مسیر فعلاً آزمایشی است؛ پیش از اتکا به آن، یک نشست کوتاه با مدل کوچک‌تر یا همین Q4 اجرا و پاسخ واقعی را بررسی کن. ما نیز هنوز اجرای زنده در حساب Colab تو را آزمایش نکرده‌ایم.
 
-- [Notebook آماده برای Google Colab](https://colab.research.google.com/github/CodeyNotFound/free-llm-colab-playground/blob/main/colab/Free_LLM_Colab_Playground.ipynb)
+- [Notebook آماده برای Google Colab](https://colab.research.google.com/github/Abolfazlsoltan/AI/blob/feature/qwen3-abliterated-cloud/colab/NavaAI_Qwen3_Colab.ipynb)
 - [راهنمای اصلی پروژه](https://github.com/CodeyNotFound/free-llm-colab-playground)
 - [مستندات API](https://github.com/CodeyNotFound/free-llm-colab-playground/blob/main/docs/api.md)
 - [مستندات امنیت](https://github.com/CodeyNotFound/free-llm-colab-playground/blob/main/docs/security.md)
@@ -24,11 +24,20 @@
 
 در رابط Playground، شناسهٔ مخزن را وارد کن، فایل بالا را از فهرست واقعی GGUFها انتخاب کن، برآورد حافظه را بررسی کن، فایل را دانلود کن و سپس Start model را بزن. اگر GPU رایگان موجود نباشد یا حافظه کافی نباشد، Colab ممکن است runtime متفاوتی بدهد یا بارگیری مدل شکست بخورد؛ در آن حالت Q4_K_S یا Q3_K_M و context کوچک‌تر را امتحان کن.
 
+## ذخیرهٔ دائمی مدل و جلوگیری از دانلود دوباره
+
+نسخهٔ اختصاصی Notebook در این مخزن، پیش از نصب Playground، Google Drive را mount می‌کند و پوشهٔ مدل‌ها را به مسیر `MyDrive/NavaAI/models` وصل می‌کند. بنابراین:
+
+- دانلود اول مدل از Hugging Face انجام می‌شود و فایل GGUF روی Drive می‌ماند.
+- در نشست‌های بعدی Colab، همان فایل از Drive شناسایی می‌شود و دانلود چندگیگابایتی دوباره لازم نیست.
+- اگر در پوشهٔ موقت Notebook قبلی مدل کامل وجود داشته باشد، Notebook جدید تلاش می‌کند آن را به Drive منتقل کند؛ در نتیجه ممکن است همان دانلود قبلی حفظ شود.
+- پس از هر Runtime تازه، برنامه و وابستگی‌ها باید دوباره آماده شوند و مدل باید مجدداً در RAM/VRAM بارگذاری شود؛ این کار با دانلود دوبارهٔ وزن‌های مدل فرق دارد.
+
 ## مراحل اتصال
 
-1. Notebook بالا را در حساب Google خودت باز کن.
+1. Notebook اختصاصی NavaAI را در حساب Google خودت باز کن.
 2. از منوی Runtime گزینهٔ Change runtime type را بزن و GPU را انتخاب کن. وجود یا نوع GPU تضمین‌شده نیست.
-3. سلول‌ها را به‌ترتیب اجرا کن و منتظر بمان تا رابط Playground آماده شود.
+3. سلول‌ها را به‌ترتیب اجرا کن. در اولین اجرا، دسترسی Google Drive را تأیید کن؛ مدل در مسیر `MyDrive/NavaAI/models` ذخیره خواهد شد.
 4. با نام کاربری و رمز عبوری که خروجی Notebook نشان می‌دهد وارد رابط شو.
 5. مدل GGUF را مطابق بخش بالا جست‌وجو، دانلود و اجرا کن.
 6. وقتی وضعیت مدل Ready شد، بخش Connect apps را باز کن و گزینهٔ ساخت Cloudflare Quick Tunnel موقت را اجرا کن.
@@ -48,7 +57,7 @@ Cloudflare Quick Tunnel از Server-Sent Events (SSE) پشتیبانی نمی‌
 
 - این روش به endpoint پولی Hugging Face یا سرور اجاره‌ای نیاز ندارد.
 - سهمیهٔ GPU رایگان Colab پویا است و در دسترس بودن GPU تضمین نمی‌شود. Google می‌گوید runtime رایگان ممکن است حداکثر تا 12 ساعت اجرا شود؛ ممکن است زودتر هم قطع شود.
-- با پایان runtime یا قطع اتصال، URL تونل از کار می‌افتد. برای استفادهٔ دوباره باید Notebook را دوباره اجرا کنی و URL و کلید تازه را در NavaAI جایگزین کنی.
+- با پایان runtime یا قطع اتصال، URL تونل از کار می‌افتد. برای استفادهٔ دوباره باید Notebook را دوباره اجرا کنی و URL و کلید تازه را در NavaAI جایگزین کنی. فایل مدل در Google Drive باقی می‌ماند و برای همان مدل دوباره از Hugging Face دریافت نمی‌شود.
 - این مسیر رایگان و موقت است، نه میزبانی دائمی 24/7.
 - اگر سهمیهٔ رایگان Colab در دسترس نباشد، هیچ ارتقا یا پرداختی لازم نیست؛ فقط تا زمان در دسترس‌شدن دوبارهٔ GPU از سرویس ابری استفاده نکن.
 
