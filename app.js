@@ -166,7 +166,18 @@ async function streamWebLLM(messages,s,signal,onChunk,onProgress){
  async function runLocal(){const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\nپیوست‌ها: "+m.attachments.map(f=>f.name).join("، ");list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
  const stream=await state.webllm.chat.completions.create({messages:list,temperature:Number(s.temperature),max_tokens:1200,stream:true});let all="";for await(const ch of stream){if(signal.aborted)break;const part=ch.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}return all;}
 }
-function normalizeLlmfBase(value){let raw=String(value||"").trim().replace(/\\/+$/,"");if(!raw)return "";raw=raw.replace(/\\/(?:chat\\/completions|models)$/i,"");try{const u=new URL(raw);if(!["http:","https:"].includes(u.protocol))return "";u.pathname=u.pathname.replace(/\\/+$/,"").replace(/\\/(?:chat\\/completions|models)$/i,"");return u.toString().replace(/\\/+$/,"");}catch{return "";}}\nasync function streamLlmf(messages,s,signal,onChunk){
+function normalizeLlmfBase(value){
+ let raw=String(value||"").trim().replace(/\/+$/,"");
+ if(!raw)return "";
+ raw=raw.replace(/\/(?:chat\/completions|models)$/i,"");
+ try{
+  const u=new URL(raw);
+  if(!["http:","https:"].includes(u.protocol))return "";
+  u.pathname=u.pathname.replace(/\/+$/,"").replace(/\/(?:chat\/completions|models)$/i,"");
+  return u.toString().replace(/\/+$/,"");
+ }catch{return "";}
+}
+async function streamLlmf(messages,s,signal,onChunk){
  const base=normalizeLlmfBase(s.llmfEndpoint);if(!base)throw new Error("آدرس endpoint را وارد کن.");
  const headers={"Content-Type":"application/json"};if(s.llmfKey)headers.Authorization="Bearer "+s.llmfKey;
  const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});
