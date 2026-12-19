@@ -3,7 +3,7 @@ import { listGeminiModels, streamGemini } from "./gemini.js";
 const $ = (s) => document.querySelector(s);
 const APP_VERSION = "1.2.3";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
-const defaults = {provider:"auto",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-3.5-flash-lite",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
+const defaults = {provider:"abliterated",kitaniKey:"",kitaniModel:"qwen/qwen4-35b-a3b-abliterated",connectionMode:"direct",apiKey:"",proxyUrl:"",proxyToken:"",model:"gemini-2.5-flash",puterModel:"gemini-3.5-flash-lite",localModel:"Qwen2-0.5B-Instruct-q0f16-MLC",llmfEndpoint:"http://127.0.0.1:8000/v1",llmfModel:"auto",llmfKey:"",temperature:.7,systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark"};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
 const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 const time=(v)=>new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date(v||Date.now()));
@@ -37,10 +37,10 @@ function markdown(source){
  fp();fl();return out.join("");
 }
 function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
-const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux"}[state.settings.provider]||"هوش مصنوعی");
-function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?true:!!s.llmfEndpoint;}
+const providerName=()=>({abliterated:"Kitani · مدل Abliterated"}[state.settings.provider]||"مدل Abliterated");
+function configured(){return state.settings.provider==="abliterated"&&!!state.settings.kitaniKey;}
 function connectionUI(){
- const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
+ const s=state.settings,ready=configured(),automatic=false,model=s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated";
  $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
  $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
  $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
@@ -173,6 +173,18 @@ async function streamLlmf(messages,s,signal,onChunk){
  if(!res.ok)throw new Error("Endpoint با کد "+res.status+" پاسخ داد. CORS و سرور را بررسی کن.");if(!res.body)throw new Error("پاسخ جریانی در دسترس نیست.");
  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;let obj;try{obj=JSON.parse(raw);}catch{continue;}if(obj.error)throw new Error(obj.error.message||"خطای llmf");const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}}rd.releaseLock();return all;
 }
+async function streamAbliterated(messages,s,signal,onChunk){
+ const headers={"Content-Type":"application/json","Authorization":"Bearer "+s.kitaniKey};
+ const list=[];if(s.systemPrompt)list.push({role:"system",content:s.systemPrompt});
+ for(const m of messages){let c=m.content||"";if(m.attachments?.length)c+="\n[پیوست‌ها: "+m.attachments.map(f=>f.name).join("، ")+"؛ این سرویس در این نسخه تحلیل مستقیم فایل را پشتیبانی نمی‌کند.]";list.push({role:m.role==="assistant"?"assistant":"user",content:c});}
+ const res=await fetch("https://api.kitani.ai/v1/chat/completions",{method:"POST",headers,signal,body:JSON.stringify({model:s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated",messages:list,stream:true,temperature:Number(s.temperature)})});
+ if(!res.ok){let detail="";try{const data=await res.json();detail=data?.error?.message||data?.message||"";}catch{}throw new Error("سرویس Abliterated با کد "+res.status+" پاسخ داد. "+detail);}
+ if(!res.body)throw new Error("پاسخ جریانی سرویس Abliterated در دسترس نیست.");
+ const rd=res.body.getReader(),dec=new TextDecoder();let buf="",all="";
+ try{while(true){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split(/\r?\n/);buf=lines.pop()||"";for(const line of lines){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw||raw==="[DONE]")continue;let obj;try{obj=JSON.parse(raw);}catch{continue;}if(obj.error)throw new Error(obj.error.message||"خطای سرویس Abliterated");const part=obj.choices?.[0]?.delta?.content||"";if(part){all+=part;onChunk(part);}}}}finally{rd.releaseLock();}
+ if(!all.trim())throw new Error("مدل Abliterated پاسخی برنگرداند.");
+ return all;
+}
 function abortable(promise,signal){
  if(signal.aborted)return Promise.reject(new DOMException("Aborted","AbortError"));
  const aborted=new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(new DOMException("Aborted","AbortError")),{once:true}));
@@ -184,21 +196,9 @@ async function runAI(messages,assistant){
  let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
  const progress=t=>{if(body&&!assistant.content)body.textContent=t;};
  const chunk=t=>{if(controller.signal.aborted)return;assistant.content+=t;if(body)body.textContent=assistant.content;scrollBottom();};
- const automatic=s.provider==="auto";
- const geminiAvailable=s.connectionMode==="proxy"||!!s.apiKey;
- const llmfAvailable=!!s.llmfEndpoint&&s.llmfEndpoint!==defaults.llmfEndpoint;
- // Automatic mode prefers remote providers on first use; a local model is used
- // automatically only after it has already been loaded successfully.
- const remoteFallbacks=[
-  ...(geminiAvailable?["gemini"]:[]),
-  "puter",
-  ...(llmfAvailable?["llmf"]:[])
- ];
- const candidates=automatic
-  ?[...(state.webllm&&state.webllmModel===s.localModel?["webllm"]:[]),...remoteFallbacks]
-  :s.provider==="webllm"
-   ?["webllm",...remoteFallbacks]
-   :[s.provider];
+ const automatic=false;
+ // Strictly one model: no fallback to standard or other providers.
+ const candidates=["abliterated"];
  let lastError=null;
  try{
   for(const provider of candidates){
@@ -207,7 +207,8 @@ async function runAI(messages,assistant){
    if(body)body.textContent=automatic?"در حال انتخاب موتور سازگار…":"در حال اتصال…";
    try{
     let request;
-    if(provider==="gemini")request=streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
+    if(provider==="abliterated")request=streamAbliterated(messages,s,controller.signal,chunk);
+    else if(provider==="gemini")request=streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk);
     else if(provider==="puter")request=streamPuter(messages,s,controller.signal,chunk);
     else if(provider==="webllm")request=streamWebLLM(messages,s,controller.signal,chunk,progress);
     else if(provider==="llmf")request=streamLlmf(messages,s,controller.signal,chunk);
@@ -316,17 +317,17 @@ async function checkForUpdates(silent=false){
 function openSettings(tab="connection"){fillForm();switchTab(tab);const d=$("#settings-dialog");if(!d.open)d.showModal();}
 function closeSettings(){$("#settings-dialog").close();}
 function switchTab(name){document.querySelectorAll(".settings-tab").forEach(t=>{const on=t.dataset.tab===name;t.classList.toggle("active",on);t.setAttribute("aria-selected",String(on));});document.querySelectorAll(".settings-panel").forEach(p=>p.classList.toggle("active",p.dataset.panel===name));}
-function fillForm(){const s={...defaults,...state.settings};$("#provider-select").value=s.provider;$("#connection-mode").value=s.connectionMode;$("#api-key").value=s.apiKey;$("#proxy-url").value=s.proxyUrl;$("#proxy-token").value=s.proxyToken;$("#model-select").innerHTML='<option value="'+esc(s.model)+'">'+esc(s.model)+'</option>';$("#puter-model").value=s.puterModel;$("#local-model").value=s.localModel;$("#llmf-endpoint").value=s.llmfEndpoint;$("#llmf-model").value=s.llmfModel;$("#llmf-key").value=s.llmfKey;$("#temperature").value=s.temperature;$("#temperature-value").textContent=Number(s.temperature).toLocaleString("fa-IR");$("#theme-select").value=s.theme;$("#system-prompt").value=s.systemPrompt;providerOptions();connectionModeOptions();gpuStatus();}
-function providerOptions(){const p=$("#provider-select").value,automatic=p==="auto";for(const [id,key] of [["gemini-options","gemini"],["puter-options","puter"],["webllm-options","webllm"],["llmf-options","llmf"]])$("#"+id).hidden=!automatic&&p!==key;}
+function fillForm(){const s={...defaults,...state.settings};$("#provider-select").value="abliterated";$("#kitani-key").value=s.kitaniKey||"";$("#kitani-model").textContent=s.kitaniModel||defaults.kitaniModel;$("#connection-mode").value=s.connectionMode;$("#api-key").value=s.apiKey;$("#proxy-url").value=s.proxyUrl;$("#proxy-token").value=s.proxyToken;$("#model-select").innerHTML='<option value="'+esc(s.model)+'">'+esc(s.model)+'</option>';$("#puter-model").value=s.puterModel;$("#local-model").value=s.localModel;$("#llmf-endpoint").value=s.llmfEndpoint;$("#llmf-model").value=s.llmfModel;$("#llmf-key").value=s.llmfKey;$("#temperature").value=s.temperature;$("#temperature-value").textContent=Number(s.temperature).toLocaleString("fa-IR");$("#theme-select").value=s.theme;$("#system-prompt").value=s.systemPrompt;providerOptions();connectionModeOptions();gpuStatus();}
+function providerOptions(){const p=$("#provider-select").value;for(const id of ["gemini-options","puter-options","webllm-options","llmf-options"])$("#"+id).hidden=true;$("#abliterated-options").hidden=p!=="abliterated";}
 function connectionModeOptions(){const proxy=$("#connection-mode").value==="proxy";$("#direct-fields").hidden=proxy;$("#proxy-fields").hidden=!proxy;$("#refresh-models").disabled=!proxy&&!$("#api-key").value.trim();}
 function gpuStatus(){const el=$("#webllm-status");if(!el)return;el.classList.toggle("error",!navigator.gpu);el.textContent=navigator.gpu?"WebGPU شناسایی شد؛ اجرای مدل به GPU و حافظهٔ آزاد وابسته است.":"WebGPU در این مرورگر در دسترس نیست.";}
-function collect(){return {...defaults,...state.settings,provider:$("#provider-select").value,connectionMode:$("#connection-mode").value,apiKey:$("#api-key").value.trim(),proxyUrl:$("#proxy-url").value.trim(),proxyToken:$("#proxy-token").value.trim(),model:$("#model-select").value||defaults.model,puterModel:$("#puter-model").value.trim()||defaults.puterModel,localModel:$("#local-model").value,llmfEndpoint:$("#llmf-endpoint").value.trim(),llmfModel:$("#llmf-model").value.trim()||"auto",llmfKey:$("#llmf-key").value.trim(),temperature:Number($("#temperature").value),theme:$("#theme-select").value,systemPrompt:$("#system-prompt").value.trim()};}
-async function saveSettings(){state.settings=collect();await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();closeSettings();toast("تنظیمات ذخیره شد.");}
+function collect(){return {...defaults,...state.settings,provider:"abliterated",kitaniKey:$("#kitani-key").value.trim(),kitaniModel:defaults.kitaniModel,connectionMode:$("#connection-mode").value,apiKey:$("#api-key").value.trim(),proxyUrl:$("#proxy-url").value.trim(),proxyToken:$("#proxy-token").value.trim(),model:$("#model-select").value||defaults.model,puterModel:$("#puter-model").value.trim()||defaults.puterModel,localModel:$("#local-model").value,llmfEndpoint:$("#llmf-endpoint").value.trim(),llmfModel:$("#llmf-model").value.trim()||"auto",llmfKey:$("#llmf-key").value.trim(),temperature:Number($("#temperature").value),theme:$("#theme-select").value,systemPrompt:$("#system-prompt").value.trim()};}
+async function saveSettings(){state.settings=collect();if(!state.settings.kitaniKey){toast("ابتدا کلید API رایگان Kitani را وارد کن.",true);return;}await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();closeSettings();toast("تنظیمات ذخیره شد.");}
 function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#11121a":"#f7f7fb";}
 async function testConnection(){
  const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
  try{
-  if(s.provider==="auto"){
+  if(s.provider==="abliterated"){const res=await fetch("https://api.kitani.ai/v1/models",{headers:{Authorization:"Bearer "+s.kitaniKey}});if(!res.ok)throw new Error("Kitani با کد "+res.status+" پاسخ داد؛ کلید API و وضعیت حساب را بررسی کن.");const payload=await res.json();const models=Array.isArray(payload.data)?payload.data:Array.isArray(payload.models)?payload.models:[];if(!models.some(m=>m.id===s.kitaniModel))throw new Error("مدل Abliterated موردنظر در فهرست API این حساب موجود نیست؛ هیچ مدل دیگری انتخاب نمی‌شود.");status.textContent="اتصال موفق؛ مدل دقیق Abliterated در فهرست API حساب پیدا شد.";}\n  else if(s.provider==="auto"){
    const ready=[];
    if(s.connectionMode==="proxy"?!!s.proxyUrl:!!s.apiKey){try{const models=await listGeminiModels(s);ready.push("Gemini ("+models.length.toLocaleString("fa-IR")+" مدل)");}catch(e){ready.push("Gemini نیازمند بررسی: "+e.message);}}
    ready.push("Puter به‌صورت خودکار اجرا نمی‌شود تا صفحهٔ ورود خارجی باز نشود.");
@@ -348,7 +349,7 @@ function fileRead(file){return new Promise((resolve,reject)=>{const r=new FileRe
 async function filesSelected(e){for(const f of [...e.target.files||[]]){if(f.size>12*1024*1024){toast("حداکثر حجم هر فایل ۱۲ مگابایت است: "+f.name,true);continue;}try{const type=f.type||(f.name.toLowerCase().endsWith(".pdf")?"application/pdf":"application/octet-stream");state.attachments.push({id:uid(),name:f.name,mimeType:type,...await fileRead(f)});}catch(err){toast(err.message,true);}}e.target.value="";drawAttachments();}
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.",true);return;}if(state.recognition){state.recognition.stop();return;}const r=new SR();r.lang="fa-IR";r.interimResults=true;r.onresult=e=>{let v="";for(let i=e.resultIndex;i<e.results.length;i++)v+=e.results[i][0].transcript;$("#prompt-input").value=v;resizePrompt();};r.onerror=()=>toast("دسترسی به میکروفون ممکن نشد.",true);r.onend=()=>{$("#voice-button").classList.remove("recording");state.recognition=null;};state.recognition=r;$("#voice-button").classList.add("recording");try{r.start();}catch{state.recognition=null;$("#voice-button").classList.remove("recording");}}
 async function init(){
- state.settings={...defaults,...await getSettings()};applyTheme(state.settings.theme);state.chats=await getAllChats();
+ state.settings={...defaults,...await getSettings(),provider:"abliterated"};applyTheme(state.settings.theme);state.chats=await getAllChats();
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
  fillForm();connectionUI();
  loadPuter().then(updatePuterAuthStatus).catch(()=>updatePuterAuthStatus());
@@ -381,7 +382,7 @@ $("#messages").addEventListener("click",async e=>{
 document.addEventListener("click",e=>{if(!e.target.closest("#messages .message"))document.querySelectorAll("#messages .message.selected").forEach(n=>n.classList.remove("selected"));});
 document.addEventListener("contextmenu",e=>{if(e.target.closest("#messages .message"))e.preventDefault();});
 $("#attach-button").addEventListener("click",()=>$("#file-input").click());$("#file-input").addEventListener("change",filesSelected);$("#voice-button").addEventListener("click",voice);
-$("#web-search-button").addEventListener("click",()=>{if(!["auto","gemini","puter"].includes(state.settings.provider)){toast("جستجوی وب در موتور محلی و llmf فعال نیست.",true);return;}state.webSearch=!state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));toast(state.webSearch?"جستجوی وب برای موتورهای پشتیبانی‌شده فعال شد.":"جستجوی وب خاموش شد.");});
+$("#web-search-button").addEventListener("click",()=>{if(!["gemini","puter"].includes(state.settings.provider)){toast("جستجوی وب در موتور محلی و llmf فعال نیست.",true);return;}state.webSearch=!state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));toast(state.webSearch?"جستجوی وب برای موتورهای پشتیبانی‌شده فعال شد.":"جستجوی وب خاموش شد.");});
 $("#stop-button").addEventListener("click",stop);$("#export-chat").addEventListener("click",exportChat);$("#export-from-settings").addEventListener("click",exportChat);$("#theme-toggle").addEventListener("click",toggleTheme);
 $("#top-settings").addEventListener("click",()=>openSettings());$("#open-settings").addEventListener("click",()=>openSettings());$("#connection-settings").addEventListener("click",()=>openSettings());$("#close-settings").addEventListener("click",closeSettings);
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
