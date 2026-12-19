@@ -6,6 +6,8 @@
 
 ما از پروژهٔ [Free LLM Colab Playground](https://github.com/CodeyNotFound/free-llm-colab-playground) به‌عنوان runtime آماده استفاده می‌کنیم. این پروژه با llama.cpp کار می‌کند، مدل‌های GGUF را از Hugging Face کشف و بارگیری می‌کند، و یک API سازگار با OpenAI با کلید تصادفی می‌سازد. مجوز مخزن Apache-2.0 است. کد آن در این مخزن کپی نشده؛ NavaAI از API استاندارد آن استفاده می‌کند.
 
+**وضعیت آزمایش:** README همین پروژه تصریح می‌کند که بارگذاری کامل CUDA و رفتار خطای کمبود حافظه هنوز باید روی یک Colab T4 واقعی end-to-end اعتبارسنجی شود. بنابراین این مسیر فعلاً آزمایشی است؛ پیش از اتکا به آن، یک نشست کوتاه با مدل کوچک‌تر یا همین Q4 اجرا و پاسخ واقعی را بررسی کن. ما نیز هنوز اجرای زنده در حساب Colab تو را آزمایش نکرده‌ایم.
+
 - [Notebook آماده برای Google Colab](https://colab.research.google.com/github/CodeyNotFound/free-llm-colab-playground/blob/main/colab/Free_LLM_Colab_Playground.ipynb)
 - [راهنمای اصلی پروژه](https://github.com/CodeyNotFound/free-llm-colab-playground)
 - [مستندات API](https://github.com/CodeyNotFound/free-llm-colab-playground/blob/main/docs/api.md)
