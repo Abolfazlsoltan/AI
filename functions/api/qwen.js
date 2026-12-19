@@ -66,7 +66,8 @@ export async function onRequestPost(context) {
     temperature: Math.max(0, Math.min(1.5, Number(incoming.temperature ?? 0.7))),
     max_tokens: Math.max(1, Math.min(4096, Number(incoming.max_tokens ?? 2048)))
   };
-  if (env.QWEN_MODEL) payload.model = env.QWEN_MODEL;
+  const model = String(env.QWEN_MODEL || incoming.model || "").trim();
+  if (model) payload.model = model;
   let upstream;
   try {
     upstream = await fetch(url, {
