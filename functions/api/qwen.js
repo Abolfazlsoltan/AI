@@ -73,7 +73,8 @@ export async function onRequestPost(context) {
     upstream = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.QWEN_API_TOKEN },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: request.signal
     });
   } catch {
     return json({ error: { message: "Could not reach the Qwen inference endpoint." } }, 502, p.headers);
