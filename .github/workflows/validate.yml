@@ -17,7 +17,7 @@ jobs:
       - name: Validate JavaScript syntax
         run: |
           set -eu
-          for file in app.js db.js gemini.js functions/api/chat.js functions/api/models.js; do
+          for file in app.js db.js gemini.js qwen.js functions/api/chat.js functions/api/models.js functions/api/qwen.js; do
             node --input-type=module --check < "$file"
           done
       - name: Validate build scripts
