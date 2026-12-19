@@ -41,7 +41,7 @@ function toast(msg,error=false){const n=document.createElement("div");n.classNam
 const providerName=()=>({auto:"انتخاب خودکار",gemini:"Google Gemini",puter:"Puter AI",webllm:"WebLLM محلی",llmf:"llmf · Termux",qwen:"Qwen3 Abliterated · ابری"}[state.settings.provider]||"هوش مصنوعی");
 function configured(){const s=state.settings;if(s.provider==="auto")return true;return s.provider==="gemini"?(s.connectionMode==="proxy"?!!s.proxyUrl||!s.proxyUrl:!!s.apiKey):s.provider==="puter"?true:s.provider==="webllm"?true:s.provider==="qwen"?true:!!s.llmfEndpoint;}
 function connectionUI(){
- const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.llmfModel;
+ const s=state.settings,ready=configured(),automatic=s.provider==="auto",model=automatic?"مسیریابی و انتخاب خودکار":s.provider==="gemini"?s.model:s.provider==="puter"?s.puterModel:s.provider==="webllm"?s.localModel:s.provider==="qwen"?s.qwenModel:s.llmfModel;
  $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
  $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
  $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
