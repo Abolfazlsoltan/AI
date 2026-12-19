@@ -208,7 +208,7 @@ async function runAI(messages,assistant){
    try{
     let request;
     if(provider==="abliterated")request=streamAbliterated(messages,s,controller.signal,chunk);
-    else if(provider==="gemini")request=streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk);
+    else if(provider==="gemini")request=streamGemini({messages,settings:{...s,webSearch:state.webSearch},signal:controller.signal,onChunk:chunk});
     else if(provider==="puter")request=streamPuter(messages,s,controller.signal,chunk);
     else if(provider==="webllm")request=streamWebLLM(messages,s,controller.signal,chunk,progress);
     else if(provider==="llmf")request=streamLlmf(messages,s,controller.signal,chunk);
@@ -353,7 +353,6 @@ async function init(){
  state.settings={...defaults,...await getSettings(),provider:"abliterated"};applyTheme(state.settings.theme);state.chats=await getAllChats();
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now()};state.activeId=state.chat.id;renderChat();}
  fillForm();connectionUI();
- loadPuter().then(updatePuterAuthStatus).catch(()=>updatePuterAuthStatus());
  checkForUpdates(true).then(result=>{if(result.available)toast("نسخهٔ جدید Nava AI آماده است؛ از تنظیمات برنامه آن را دریافت کن.");});
  if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
 }
