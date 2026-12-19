@@ -42,7 +42,7 @@ Nava AI is configured to use only `qwen/qwen4-35b-a3b-abliterated` through Kitan
 3. In Nava AI, open **Settings → اتصال هوش مصنوعی** and paste the key.
 4. Use **آزمایش اتصال** to confirm the exact Abliterated model is listed for your account, then save.
 
-The advertised free tier has daily and per-minute limits, and free capacity depends on available shared inference capacity. The app does not download model weights to the phone. Prompts are sent to Kitani and its serving infrastructure; do not send passwords, private keys or sensitive personal information.
+The advertised free tier has daily and per-minute limits, and free capacity depends on available shared inference capacity. The app does not download model weights to the phone. Prompts are sent to Kitani and its serving infrastructure. On the shared free tier, independent miners may process requests, so do not send passwords, private keys, financial details or sensitive personal information.
 
 The previous Gemini, Puter, WebLLM and custom endpoint implementations remain in the codebase for compatibility, but are not exposed as selectable providers in this build.
 
