@@ -5,7 +5,7 @@ function qwenHeaders(settings) {
 }
 export async function streamQwen({ messages, settings, signal, onChunk }) {
   const base = (settings.qwenEndpoint || "").trim().replace(/\/+$/, "");
-  const url = (base || "") + "/api/qwen/chat";
+  const url = (base || "") + "/api/qwen";
   const history = messages.filter(m => ["user", "assistant"].includes(m.role)).slice(-24).map(m => ({
     role: m.role,
     content: String(m.content || "")
