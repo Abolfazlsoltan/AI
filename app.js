@@ -436,21 +436,9 @@ function collect(){return {...defaults,...state.settings,provider:"abliterated",
 async function saveSettings(){state.settings=collect();state.webSearch=!!state.settings.webSearch;await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();$("#thinking-button").setAttribute("aria-pressed",String(!!state.settings.thinking));closeSettings();toast("تنظیمات ذخیره شد.");}
 function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#11121a":"#f7f7fb";}
 async function testConnection(){
- const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
- try{
-  if(s.provider==="abliterated"){const res=await fetch("https://api.kitani.ai/v1/models",{headers:{Authorization:"Bearer "+s.kitaniKey}});if(!res.ok)throw new Error("Kitani با کد "+res.status+" پاسخ داد؛ کلید API و وضعیت حساب را بررسی کن.");const payload=await res.json();const models=Array.isArray(payload.data)?payload.data:Array.isArray(payload.models)?payload.models:[];if(!models.some(m=>m.id===s.kitaniModel))throw new Error("مدل Abliterated موردنظر در فهرست API این حساب موجود نیست؛ هیچ مدل دیگری انتخاب نمی‌شود.");status.textContent="اتصال موفق؛ مدل دقیق Abliterated در فهرست API حساب پیدا شد.";}
-  else if(s.provider==="auto"){
-   const ready=[];
-   if(s.connectionMode==="proxy"?!!s.proxyUrl:!!s.apiKey){try{const models=await listGeminiModels(s);ready.push("Gemini ("+models.length.toLocaleString("fa-IR")+" مدل)");}catch(e){ready.push("Gemini نیازمند بررسی: "+e.message);}}
-   ready.push("Puter به‌صورت خودکار اجرا نمی‌شود تا صفحهٔ ورود خارجی باز نشود.");
-   if(navigator.gpu)ready.push("WebLLM/WebGPU قابل بررسی است");else ready.push("WebGPU این دستگاه در دسترس نیست");
-   status.textContent="مسیریابی خودکار فعال است. "+ready.join(" · ");
-  }
-  else if(s.provider==="gemini"){const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));if(models.some(m=>m.id===s.model))$("#model-select").value=s.model;status.textContent="اتصال موفق؛ "+models.length.toLocaleString("fa-IR")+" مدل دردسترس است.";}
-  else if(s.provider==="puter"){const puter=await loadPuter();status.textContent=puter.auth?.isSignedIn?.()?"حساب Puter متصل است.":"برای استفاده از Puter ابتدا دکمهٔ ورود Puter را بزن.";await updatePuterAuthStatus();}
-  else if(s.provider==="webllm"){if(!navigator.gpu){status.textContent="WebGPU در دسترس نیست؛ هنگام ارسال پیام، برنامه به‌صورت خودکار Puter یا Gemini را امتحان می‌کند.";}else{const adapter=await navigator.gpu.requestAdapter();if(!adapter)status.textContent="کارت گرافیک سازگار پیدا نشد؛ هنگام ارسال پیام موتور جایگزین امتحان می‌شود.";else status.textContent="WebGPU در دسترس است. مدل محلی هنوز ممکن است دانلود نشده باشد؛ اگر بارگذاری آن شکست بخورد، برنامه به موتور جایگزین می‌رود.";}}
-  else{const base=s.llmfEndpoint.replace(/\/+$/,"");const headers=s.llmfKey?{Authorization:"Bearer "+s.llmfKey}:{};const res=await fetch(base+"/models",{headers});if(!res.ok)throw new Error("Endpoint پاسخ "+res.status+" داد.");status.textContent="Endpoint در دسترس است.";}
- }catch(e){status.classList.add("error");status.textContent=e.message||"اتصال ناموفق بود.";}
+ const status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی اتصال ابری…";
+ try{const response=await gateway("config-get"),data=await response.json();status.textContent="اتصال ابری موفق است. "+(data.admin?"دسترسی مدیر فعال است.":"برای مدیریت مدل‌ها از پنل وب استفاده کن.");}
+ catch(error){status.classList.add("error");status.textContent=error.message||"اتصال ابری ناموفق بود.";}
 }
 async function fetchModels(){const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال دریافت مدل‌ها…";try{const models=await listGeminiModels(s);$("#model-select").replaceChildren(...models.map(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.name;return o;}));status.textContent=models.length.toLocaleString("fa-IR")+" مدل پیدا شد.";}catch(e){status.classList.add("error");status.textContent=e.message;}}
 function toggleTheme(){state.settings.theme=document.documentElement.dataset.theme==="light"?"dark":"light";applyTheme(state.settings.theme);putSettings(state.settings).catch(()=>toast("ذخیرهٔ پوسته ناموفق بود.",true));}
