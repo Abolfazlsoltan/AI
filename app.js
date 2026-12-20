@@ -111,7 +111,7 @@ function historyUI(filter=""){
  for(const c of items){const d=new Date(c.updatedAt||c.createdAt||Date.now());let k="قدیمی‌تر";if(d.toDateString()===now.toDateString())k="امروز";else{const y=new Date(now);y.setDate(y.getDate()-1);if(d.toDateString()===y.toDateString())k="دیروز";else if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())k="این ماه";}if(!groups.has(k))groups.set(k,[]);groups.get(k).push(c);}
  for(const [label,chats] of groups){const h=document.createElement("div");h.className="history-date";h.textContent=label;root.append(h);for(const c of chats){const b=document.createElement("button");b.className="history-item"+(c.id===state.activeId?" active":"");b.type="button";b.dataset.chatId=c.id;b.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-9.5A7.5 7.5 0 0 1 10.5 4H12"/></svg><span class="history-item-title"></span><span class="history-delete" data-action="delete-chat" title="حذف گفتگو"><svg viewBox="0 0 24 24"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></span>';b.querySelector(".history-item-title").textContent=c.title||"گفتگوی جدید";b.querySelector(".history-delete").dataset.chatId=c.id;root.append(b);}}
 }
-function scrollBottom(smooth=true){requestAnimationFrame(()=>{const el=$("#chat-scroll");el.scrollTo({top:el.scrollHeight,behavior:smooth?"smooth":"auto"});});}
+function scrollBottom(smooth=true,force=false){requestAnimationFrame(()=>{const el=$("#chat-scroll");const near=el.scrollHeight-el.scrollTop-el.clientHeight<140;if(force||near)el.scrollTo({top:el.scrollHeight,behavior:smooth?"smooth":"auto"});});}
 function messageNode(m){
  const article=document.createElement("article");article.className="message "+m.role;article.dataset.messageId=m.id;
  const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=m.role==="user"?"تو":"N";
@@ -126,7 +126,7 @@ function messageNode(m){
 }
 function renderChat(){
  const root=$("#messages");root.replaceChildren();const arr=state.chat?.messages||[];$("#welcome").hidden=arr.length>0;
- arr.forEach(m=>root.append(messageNode(m)));$("#topbar-title").textContent=state.chat?.title||"گفتگوی جدید";historyUI($("#history-search").value);typesetMath(root);scrollBottom();
+ arr.forEach(m=>root.append(messageNode(m)));$("#topbar-title").textContent=state.chat?.title||"گفتگوی جدید";historyUI($("#history-search").value);typesetMath(root);scrollBottom(true,true);
 }
 async function newChat(){await persistCurrentDraft();if(state.streaming)stop();state.editingMessageId=null;state.attachments=[];state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now(),draft:"",draftAttachments:[]};state.activeId=state.chat.id;restoreDraft(state.chat);historyUI();renderChat();closeSidebar();$("#prompt-input").focus();}
 async function openChat(id){if(state.activeId===id)return;await persistCurrentDraft();if(state.streaming)stop();state.editingMessageId=null;const c=await getChat(id);if(!c)return;state.chat=c;state.activeId=id;restoreDraft(c);renderChat();closeSidebar();}
