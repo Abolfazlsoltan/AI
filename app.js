@@ -329,12 +329,7 @@ async function runAI(messages,assistant){
  };
  try{
   let sources=[];
-  if(state.webSearch){
-   progress("در حال جستجوی زنده در Wikipedia…");
-   sources=await searchWikipedia(messages.filter(m=>m.role==="user").slice(-1)[0]?.content,controller.signal);
-   assistant.sources=sources;
-   if(body)body.textContent="منابع پیدا شد؛ در حال نوشتن پاسخ…";
-  }
+  if(state.webSearch){progress("در حال جستجوی وب و بررسی منابع…");}
   if(controller.signal.aborted)throw new DOMException("Aborted","AbortError");
   const answer=await abortable(streamAbliterated(messages,s,controller.signal,chunk,reasoningChunk,sources),controller.signal);
   assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
@@ -527,6 +522,7 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest("#messages .mess
 $("#attach-button").addEventListener("click",()=>$("#file-input").click());$("#file-input").addEventListener("change",filesSelected);$("#voice-button").addEventListener("click",voice);
 $("#web-search-button").addEventListener("click",()=>{state.webSearch=!state.webSearch;state.settings.webSearch=state.webSearch;$("#web-search-button").setAttribute("aria-pressed",String(state.webSearch));putSettings(state.settings).catch(()=>{});toast(state.webSearch?"جستجوی زندهٔ Wikipedia برای پیام بعدی فعال شد.":"جستجوی زنده خاموش شد.");});
 $("#thinking-button").addEventListener("click",()=>{state.settings.thinking=!state.settings.thinking;$("#thinking-button").setAttribute("aria-pressed",String(state.settings.thinking));$("#thinking-default").checked=!!state.settings.thinking;putSettings(state.settings).catch(()=>{});toast(state.settings.thinking?"حالت تفکر مدل فعال شد؛ ممکن است زمان و هزینهٔ پاسخ بیشتر شود.":"حالت تفکر مدل خاموش شد.");});
+$("#image-generate-button")?.addEventListener("click",async()=>{const prompt=window.prompt("توضیح تصویر موردنظر را بنویس:");if(!prompt?.trim())return;try{toast("در حال تولید تصویر…");const response=await gateway("image-generate",{prompt});const result=await response.json(),item=result.data?.[0];if(!item?.b64_json)throw new Error("سرویس تصویر خروجی قابل نمایش نداد.");const dataUrl="data:image/png;base64,"+item.b64_json;state.chat.messages.push({id:uid(),role:"assistant",content:"تصویر تولید شد.",createdAt:Date.now(),attachments:[{id:uid(),name:"Nava-AI-generated.png",mimeType:"image/png",dataUrl}]});await saveChat();renderChat();toast("تصویر آماده شد.");}catch(error){toast(error.message,true);reportEvent({level:"error",eventType:"image-generation",stage:"client",message:error.message});}});
 $("#stop-button").addEventListener("click",stop);$("#export-chat").addEventListener("click",exportChat);$("#export-from-settings").addEventListener("click",exportChat);$("#theme-toggle").addEventListener("click",toggleTheme);
 $("#top-settings").addEventListener("click",()=>openSettings());$("#close-settings").addEventListener("click",closeSettings);
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
