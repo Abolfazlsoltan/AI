@@ -475,7 +475,7 @@ async function cloudAuth(mode){
  }catch(error){toast(error.message||"ورود ناموفق بود.",true);}
 }
 async function init(){
- state.settings={...defaults,...await getSettings(),provider:"abliterated"};delete state.settings.kitaniKey;delete state.settings.apiKey;delete state.settings.proxyToken;delete state.settings.llmfKey;state.webSearch=!!state.settings.webSearch;applyTheme(state.settings.theme);state.chats=await getAllChats();
+ state.settings={...defaults,...await getSettings(),provider:"abliterated"};delete state.settings.kitaniKey;delete state.settings.apiKey;delete state.settings.proxyToken;delete state.settings.llmfKey;await putSettings(state.settings);state.webSearch=!!state.settings.webSearch;applyTheme(state.settings.theme);state.chats=await getAllChats();
  try{const cloudChats=await syncPull();for(const row of cloudChats){const local=await getChat(row.id);if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);}state.chats=await getAllChats();for(const chat of state.chats)syncPush(chat).catch(()=>{});}catch{}
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now(),draft:"",draftAttachments:[]};state.activeId=state.chat.id;restoreDraft(state.chat);renderChat();}
  fillForm();connectionUI();await refreshCloudStatus();
