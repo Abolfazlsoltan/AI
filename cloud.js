@@ -3,9 +3,9 @@ export const SUPABASE_URL="https://qxalkfzawpgufxahzsyf.supabase.co";
 export const SUPABASE_KEY="sb_publishable_poOemXGju5fd50Yku7oRHQ_Ute9I2l5";
 export const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 export async function session(){const {data}=await supabase.auth.getSession();return data.session||null;}
-export async function gateway(action,payload={}){
+export async function gateway(action,payload={},options={}){
  const s=await session();if(!s)throw new Error("ابتدا وارد حساب Nava AI شو.");
- const response=await fetch(SUPABASE_URL+"/functions/v1/nava-api",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload})});
+ const response=await fetch(SUPABASE_URL+"/functions/v1/nava-api",{method:"POST",headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+s.access_token,"Content-Type":"application/json"},body:JSON.stringify({action,...payload}),signal:options.signal});
  if(!response.ok){let msg="درخواست ابری ناموفق بود.";try{const d=await response.json();msg=d.error||d.message||msg;}catch{}throw new Error(msg);}
  return response;
 }
