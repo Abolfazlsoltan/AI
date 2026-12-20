@@ -10,7 +10,16 @@ export async function gateway(action,payload={}){
  return response;
 }
 export async function signIn(email,password){return supabase.auth.signInWithPassword({email,password});}
-export async function signUp(email,password){return supabase.auth.signUp({email,password});}
+export async function signUp(email,password,options={}){return supabase.auth.signUp({email,password,options});}
+export async function exchangeAuthHandoff(token){
+ const response=await fetch(SUPABASE_URL+"/functions/v1/nava-auth",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({token})});
+ let payload={};try{payload=await response.json();}catch{}
+ if(!response.ok)throw new Error(payload.error||"بازگرداندن حساب به برنامه ناموفق بود.");
+ if(!payload.token_hash)throw new Error("پاسخ سرویس ورود کامل نیست.");
+ const {data,error}=await supabase.auth.verifyOtp({token_hash:payload.token_hash,type:"magiclink"});
+ if(error)throw error;
+ return data;
+}
 export async function signOut(){return supabase.auth.signOut();}
 async function hydrateConversation(conversation){
  const user=await currentUser();

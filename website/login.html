@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1715">
+  <title>ورود به Nava AI</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    body.auth-page{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;background:radial-gradient(ellipse at 50% 0,rgba(49,151,128,.18),transparent 50%),#0d1715}
+    .auth-top{width:min(980px,calc(100% - 36px));margin:0 auto;min-height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+    .auth-brand{display:flex;align-items:center;gap:10px;font:800 21px Arial,sans-serif;direction:ltr;letter-spacing:-1px}.auth-brand em{font-style:normal;color:var(--accent)}
+    .auth-top small{color:var(--muted2);font-size:10px}.auth-main{display:grid;place-items:center;padding:34px 18px 52px}
+    .auth-card{width:min(430px,100%);padding:clamp(23px,6vw,36px);border:1px solid rgba(193,232,220,.15);border-radius:24px;background:linear-gradient(155deg,rgba(22,39,35,.98),rgba(15,28,25,.98));box-shadow:0 25px 90px rgba(0,0,0,.32)}
+    .auth-mark{width:52px;height:52px;display:grid;place-items:center;margin-bottom:22px;border-radius:17px;background:linear-gradient(145deg,#72e8d1,#168b76);color:#08241e;font:800 22px Arial;box-shadow:0 9px 28px rgba(32,171,145,.2)}
+    .auth-kicker{display:block;color:var(--accent);font-size:10px;font-weight:700}.auth-card h1{margin:9px 0 7px;font-size:25px;line-height:1.55;font-weight:800}.auth-subtitle{margin:0 0 24px;color:var(--muted);font-size:11px;line-height:2}
+    .auth-field{display:block;margin:15px 0;color:#d9e8e2;font-size:10px;font-weight:650}.auth-field input{display:block;width:100%;height:48px;margin-top:8px;padding:0 14px;border:1px solid rgba(193,232,220,.16);border-radius:11px;outline:0;background:#0d1916;color:#edf7f4;font:13px Arial,sans-serif;direction:ltr;text-align:left;transition:border-color .18s,box-shadow .18s}
+    .auth-field input:focus{border-color:rgba(88,222,195,.65);box-shadow:0 0 0 3px rgba(88,222,195,.1)}
+    .auth-submit{width:100%;min-height:48px;margin-top:18px;border:0;border-radius:11px;background:linear-gradient(110deg,#72e8d1,#2caf94);color:#06241e;font:750 12px "Vazirmatn",sans-serif;cursor:pointer;transition:transform .18s,filter .18s}
+    .auth-submit:hover{transform:translateY(-1px);filter:brightness(1.05)}.auth-submit:disabled{opacity:.55;cursor:wait;transform:none}
+    .auth-switch{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px;color:var(--muted2);font-size:10px}.auth-link{border:0;background:transparent;color:var(--accent);font:650 10px "Vazirmatn",sans-serif;cursor:pointer}
+    .auth-message{margin-top:15px;padding:11px 12px;border:1px solid rgba(88,222,195,.18);border-radius:10px;background:rgba(88,222,195,.07);color:#a7e8d8;font-size:10px;line-height:1.9}.auth-message.error{border-color:rgba(255,130,130,.22);background:rgba(255,130,130,.07);color:#ffb5b5}
+    .auth-message[hidden],.auth-state[hidden],.auth-switch[hidden]{display:none!important}.auth-state{text-align:center}.auth-state-icon{width:55px;height:55px;display:grid;place-items:center;margin:0 auto 17px;border-radius:18px;background:rgba(88,222,195,.1);color:var(--accent);font-size:23px}
+    .auth-state h2{margin:0 0 9px;font-size:18px}.auth-state p{margin:0;color:var(--muted);font-size:11px;line-height:2.1}.auth-state .auth-submit{margin-top:22px}
+    .auth-secondary{width:100%;min-height:44px;margin-top:9px;border:1px solid rgba(193,232,220,.14);border-radius:10px;background:transparent;color:var(--muted);font:600 10px "Vazirmatn",sans-serif;cursor:pointer}
+    .auth-footer{padding:0 16px 24px;text-align:center;color:var(--muted2);font-size:9px}.auth-footer a{color:var(--accent)}
+    @media(max-width:460px){.auth-top{min-height:65px}.auth-main{padding:22px 14px 35px}.auth-card{border-radius:20px}.auth-card h1{font-size:22px}}
+  </style>
+</head>
+<body class="auth-page">
+  <header class="auth-top">
+    <a class="auth-brand" href="./"><span class="mark"><i></i><i></i><i></i></span><span>nava<em>ai</em></span></a>
+    <small>حساب شخصی و همگام‌سازی</small>
+  </header>
+  <main class="auth-main">
+    <section class="auth-card" aria-live="polite">
+      <div id="auth-form-view">
+        <div class="auth-mark">N</div><span class="auth-kicker">حساب Nava AI</span>
+        <h1 id="auth-title">به فضای شخصی‌ات وارد شو</h1>
+        <p class="auth-subtitle" id="auth-subtitle">برای همگام‌سازی گفتگوها، وارد حساب NavaAI شو.</p>
+        <form id="auth-form" novalidate>
+          <label class="auth-field">ایمیل<input id="email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required></label>
+          <label class="auth-field">گذرواژه<input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="حداقل ۸ نویسه" required></label>
+          <button class="auth-submit" id="submit-auth" type="submit">ورود به حساب</button>
+        </form>
+        <div class="auth-switch"><span id="switch-copy">حساب نداری؟</span><button class="auth-link" id="switch-mode" type="button">ساخت حساب</button></div>
+        <p class="auth-message" id="auth-message" role="status" hidden></p>
+      </div>
+      <section class="auth-state" id="signed-in-view" hidden>
+        <div class="auth-state-icon">✓</div><span class="auth-kicker">ورود موفق</span><h2>حسابت آماده است</h2><p id="signed-in-email"></p>
+        <button class="auth-submit" id="return-to-app" type="button">بازگشت به NavaAI</button>
+        <button class="auth-secondary" id="switch-account" type="button">استفاده از حساب دیگر</button>
+        <p class="auth-message" id="return-message" role="status" hidden></p><a class="auth-link" id="manual-app-link" href="navaai://auth/callback" hidden>باز کردن NavaAI</a>
+      </section>
+      <section class="auth-state" id="verify-email-view" hidden>
+        <div class="auth-state-icon">✉</div><span class="auth-kicker">یک مرحله تا پایان</span><h2>ایمیلت را تأیید کن</h2>
+        <p id="verify-copy">پیام تأیید برای ایمیلت ارسال شد. لینک داخل ایمیل را باز کن؛ سپس به NavaAI برمی‌گردی.</p>
+        <button class="auth-submit" id="resend-verify" type="button">ارسال دوبارهٔ ایمیل تأیید</button>
+        <button class="auth-secondary" id="back-to-login" type="button">بازگشت به ورود</button>
+        <p class="auth-message" id="verify-message" role="status" hidden></p>
+      </section>
+    </section>
+  </main>
+  <footer class="auth-footer">با ورود، حساب NavaAI و همگام‌سازی گفتگوها فعال می‌شود. <a href="./">وب‌سایت NavaAI</a></footer>
+  <script type="module" src="./login.js"></script>
+</body>
+</html>

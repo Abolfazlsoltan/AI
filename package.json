@@ -1,6 +1,6 @@
 {
   "name": "nava-ai-android",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "description": "Nava AI Android wrapper build configuration",
   "scripts": {

@@ -52,10 +52,29 @@
             <small id="connection-subtitle">برای شروع، کلید Kitani را وارد کن</small>
           </div>
         </div>
-        <div class="profile-button" aria-label="فضای شخصی">
-          <span class="avatar">N</span>
-          <span class="profile-copy"><strong>فضای شخصی</strong><small>تنظیمات و شخصی‌سازی</small></span>
-          <span class="profile-status">محلی و خصوصی</span>
+        <div class="profile-area" id="profile-area">
+          <button class="profile-button" id="profile-button" type="button" aria-label="منوی پروفایل" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar" id="profile-avatar">N</span>
+            <span class="profile-copy"><strong id="profile-name">فضای شخصی</strong><small id="profile-meta">برای همگام‌سازی گفتگوها وارد شو</small></span>
+            <span class="profile-status" id="profile-status">ورود / عضویت</span>
+            <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <div class="profile-menu" id="profile-menu" role="menu" hidden>
+            <div class="profile-menu-heading">حساب NavaAI</div>
+            <p class="profile-menu-caption" id="profile-menu-caption">با حساب NavaAI گفتگوهایت را بین دستگاه‌ها همراه داشته باش.</p>
+            <div class="profile-account-card" id="profile-account-card" hidden>
+              <span class="profile-account-avatar">✓</span><span><strong>حساب متصل</strong><small id="profile-email"></small></span>
+            </div>
+            <button class="profile-menu-action" id="profile-login-action" type="button" role="menuitem">
+              <span class="profile-menu-icon">↗</span><span><strong>ورود یا ساخت حساب</strong><small>ورود در وب‌سایت رسمی NavaAI</small></span>
+            </button>
+            <button class="profile-menu-action" id="profile-settings-action" type="button" role="menuitem">
+              <span class="profile-menu-icon">⚙</span><span><strong>تنظیمات برنامه</strong><small>ظاهر، رفتار و به‌روزرسانی</small></span>
+            </button>
+            <button class="profile-menu-action profile-logout-action" id="profile-signout" type="button" role="menuitem" hidden>
+              <span class="profile-menu-icon">↪</span><span><strong>خروج از حساب</strong><small>گفتگوهای محلی پاک نمی‌شوند</small></span>
+            </button>
+          </div>
         </div>
       </div>
     </aside>
@@ -272,26 +291,20 @@
         <button class="primary-button" type="button" id="open-update-release" hidden>مشاهده و دریافت نسخهٔ جدید</button>
         <p class="field-help">برنامه هنگام اجرا نیز نسخهٔ منتشرشده را بررسی می‌کند. نصب APK جدید نیازمند تأیید خودت در Android است؛ اندروید اجازهٔ نصب بی‌صدای برنامه از داخل خودش را نمی‌دهد. برای دریافت نسخهٔ جدید، صفحهٔ انتشار را باز کن و فایل APK را نصب کن.</p>
         <div class="data-card">
-          <div><strong>وضعیت حساب کاربری</strong><small>این نسخه فعلاً محلی است و ورود واقعی با شماره موبایل/کد پیامکی یا همگام‌سازی ابری فعال نشده است.</small></div>
+          <div><strong>وضعیت حساب کاربری</strong><small>به‌روزرسانی‌ها از همین بخش دریافت می‌شوند؛ مدیریت حساب از منوی پروفایل انجام می‌شود.</small></div>
         </div>
-        <p class="field-help">ورود پیامکی به پروژهٔ احراز هویت و سرویس ارسال SMS نیاز دارد. تا زمان افزودن پیکربندی واقعی آن سرویس، برنامه هیچ کد تأیید یا ورود ساختگی نمایش نمی‌دهد.</p>
+        <p class="field-help">برای ورود یا ساخت حساب، منوی پروفایل را باز کن.</p>
         <a class="external-link" href="https://github.com/Abolfazlsoltan/AI/releases/latest" target="_blank" rel="noopener noreferrer">صفحهٔ آخرین نسخه‌ها در GitHub ↗</a>
       </section>
 
       <section class="settings-panel" data-panel="data">
-        <div class="settings-section-title"><span class="section-icon">☁</span><div><h3>حساب و همگام‌سازی ابری</h3><p>برای انتقال گفتگوها میان دستگاه‌ها وارد حساب Nava AI شو.</p></div></div>
-        <label class="field-label" for="cloud-email">ایمیل</label><input class="field-control" id="cloud-email" type="email" autocomplete="username" placeholder="name@example.com">
-        <label class="field-label" for="cloud-password">گذرواژه</label><input class="field-control" id="cloud-password" type="password" autocomplete="current-password" placeholder="حداقل ۸ نویسه">
-        <div class="settings-actions"><button class="outline-button" type="button" id="cloud-signin">ورود</button><button class="outline-button" type="button" id="cloud-signup">ساخت حساب</button><button class="danger-button" type="button" id="cloud-signout">خروج</button></div>
-        <div class="settings-status" id="cloud-status" role="status">بررسی وضعیت حساب…</div>
-        <p class="field-help">تاریخچهٔ حساب فقط با شناسهٔ خودت ذخیره می‌شود. از فایل‌ها و پیام‌های حساس برای آزمایش استفاده نکن. ایمیل ممکن است برای تأیید حساب نیازمند تأیید باشد.</p>
-        <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5m-16 7v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>حافظهٔ محلی</h3><p>گفتگوها فقط در همین مرورگر ذخیره می‌شوند.</p></div></div>
-        <div class="data-card"><div><strong>خروجی گرفتن از گفتگو</strong><small>گفتگوی باز را به فایل Markdown تبدیل کن.</small></div><button class="outline-button" type="button" id="export-from-settings">دریافت فایل</button></div>
-        <div class="data-card danger-card"><div><strong>پاک کردن همهٔ گفتگوها</strong><small>این کار تاریخچهٔ محلی را برای همیشه حذف می‌کند.</small></div><button class="danger-button" type="button" id="clear-all-data">پاک کردن</button></div>
-        <p class="field-help">حساب کاربری و همگام‌سازی ابری در این نسخه وجود ندارد. حذف داده‌های سایت از تنظیمات مرورگر نیز تاریخچه و کلید ذخیره‌شده را پاک می‌کند.</p>
-      </section>
+         <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5m-16 7v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>حافظه و گفتگوها</h3><p>گفتگوها روی دستگاه ذخیره می‌شوند و پس از ورود از پروفایل، با حساب NavaAI همگام خواهند شد.</p></div></div>
+         <div class="data-card"><div><strong>خروجی گرفتن از گفتگو</strong><small>گفتگوی باز را به فایل Markdown تبدیل کن.</small></div><button class="outline-button" type="button" id="export-from-settings">دریافت فایل</button></div>
+         <div class="data-card danger-card"><div><strong>پاک کردن همهٔ گفتگوها</strong><small>این کار تاریخچهٔ محلی این دستگاه را برای همیشه حذف می‌کند.</small></div><button class="danger-button" type="button" id="clear-all-data">پاک کردن</button></div>
+         <p class="field-help">خروج از حساب، گفتگوهای ذخیره‌شده روی دستگاه را حذف نمی‌کند.</p>
+       </section>
 
-      <footer class="settings-footer"><span>Nava AI · نسخهٔ 1.4.1</span><a href="https://abolfazlsoltan.github.io/AI/website/" target="_blank" rel="noopener noreferrer">وب‌سایت و راهنما ↗</a></footer>
+      <footer class="settings-footer"><span>Nava AI · نسخهٔ 1.4.2</span><a href="https://abolfazlsoltan.github.io/AI/website/" target="_blank" rel="noopener noreferrer">وب‌سایت و راهنما ↗</a></footer>
     </div>
   </dialog>
 

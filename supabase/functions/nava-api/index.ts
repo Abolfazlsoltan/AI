@@ -40,6 +40,8 @@ const getConfig = async () => {
 };
 const secret = (name: string) => rpc("nava_read_secret", { p_name: name });
 const quota = (user: string, bucket: string, limit: number, windowSeconds: number) => rpc("nava_consume_quota", { p_user: user, p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds });
+const randomHex = (size = 32) => Array.from(crypto.getRandomValues(new Uint8Array(size)), b => b.toString(16).padStart(2, "0")).join("");
+const sha256Hex = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), b => b.toString(16).padStart(2, "0")).join("");
 const readBody = async (req: Request) => {
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > 25 * 1024 * 1024) throw new Error("Request too large (25 MB max)");
@@ -73,6 +75,18 @@ Deno.serve(async (req: Request) => {
     const owner = await isAdmin(user.id);
     if (action.startsWith("admin-") && !owner) return json({ error: "Admin access required" }, 403);
     if (action === "config-get") return json({ config, revision: configRow.revision, admin: owner });
+    if (action === "auth-handoff-create") {
+      if (!(await quota(user.id, "auth-handoff", 10, 3600))) return json({ error: "تعداد تلاش‌های ورود بیش از حد است؛ کمی بعد دوباره امتحان کن." }, 429);
+      const handoff = randomHex(32);
+      const tokenHash = await sha256Hex(handoff);
+      await admin("nava_auth_handoffs?expires_at=lt." + encodeURIComponent(new Date().toISOString()), { method: "DELETE" });
+      const stored = await admin("nava_auth_handoffs", {
+        method: "POST", headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ token_hash: tokenHash, user_id: user.id, expires_at: new Date(Date.now() + 180000).toISOString() })
+      });
+      if (!stored.ok) throw new Error("Could not create one-time app sign-in handoff");
+      return json({ token: handoff, expiresIn: 180 });
+    }
     if (action === "admin-config-save") {
       const next = input.config;
       if (!next || typeof next !== "object" || JSON.stringify(next).length > 30000) return json({ error: "Invalid config" }, 400);

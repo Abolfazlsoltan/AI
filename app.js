@@ -1,11 +1,11 @@
 import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, clearAllChats } from "./db.js";
 import { listGeminiModels, streamGemini } from "./gemini.js";
-import { gateway, session, signIn, signUp, signOut, currentUser, syncPull, syncPush, reportEvent } from "./cloud.js";
+import { gateway, signOut, currentUser, syncPull, syncPush, reportEvent, supabase, exchangeAuthHandoff } from "./cloud.js";
 const $ = (s) => document.querySelector(s);
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.4.2";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
 const defaults = {provider:"abliterated",temperature:.7,thinking:false,reasoningEffort:"medium",systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark",cloudSync:true};
-const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
+const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false,user:null,authCallbackBusy:false};
 let draftSaveTimer=null,streamSaveTimer=null;
 const uid=()=>crypto.randomUUID?.()||"nava-"+Date.now()+"-"+Math.random().toString(16).slice(2);
 const time=(v)=>new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit"}).format(new Date(v||Date.now()));
@@ -95,9 +95,9 @@ function toast(msg,error=false){const n=document.createElement("div");n.classNam
 const providerName=()=>({abliterated:"Kitani · مدل Abliterated"}[state.settings.provider]||"مدل Abliterated");
 function configured(){return state.settings.provider==="abliterated";}
 function connectionUI(){
- const s=state.settings,ready=configured(),automatic=false,model=s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated";
- $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"اتصال تنظیم نشده";
- $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
+ const s=state.settings,ready=configured()&&!!state.user,automatic=false,model=s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated";
+ $("#connection-dot").classList.toggle("ready",ready);$("#connection-label").textContent=ready?providerName()+" آماده":"حساب متصل نیست";
+ $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای استفاده، از منوی پروفایل وارد شو";
  $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
 }
 async function saveChat(chat=state.chat){if(!chat||chat._deleted)return;chat.updatedAt=Date.now();await putChat(chat);state.chats=await getAllChats();historyUI();if(chat.messages?.length)syncPush(chat).catch(()=>{});}
@@ -269,7 +269,7 @@ async function streamAbliterated(messages,s,signal,onChunk,onReasoning,searchRes
  const body={model:s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated",messages:list,stream:true,temperature:Number(s.temperature),max_tokens:4096,reasoning_effort:s.thinking?(s.reasoningEffort||"medium"):"none"};
  let response;
  try{response=await gateway("chat",{messages,systemPrompt:s.systemPrompt,temperature:s.temperature,thinking:s.thinking,reasoningEffort:s.reasoningEffort,webSearch:state.webSearch});}
- catch(error){if(error?.name==="AbortError")throw error;throw new Error("اتصال به Kitani برقرار نشد. اینترنت، فیلترشکن یا وضعیت سرویس را بررسی کن.");}
+ catch(error){if(error?.name==="AbortError")throw error;throw new Error(error?.message||"ارتباط با درگاه Kitani برقرار نشد؛ اتصال اینترنت را بررسی کن.");}
  if(!response.ok){let detail="";try{const data=await response.json();detail=data?.error?.message||data?.message||"";}catch{}throw new Error(kitaniErrorMessage(response.status,detail));}
  if(!response.body)throw new Error("پاسخ زندهٔ سرویس Kitani در این دستگاه پشتیبانی نمی‌شود.");
  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",all="";
@@ -456,29 +456,74 @@ async function filesSelected(e){
  e.target.value="";drawAttachments();scheduleDraftSave();
 }
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.",true);return;}if(state.recognition){state.recognition.stop();return;}const r=new SR();r.lang="fa-IR";r.interimResults=true;r.onresult=e=>{let v="";for(let i=e.resultIndex;i<e.results.length;i++)v+=e.results[i][0].transcript;$("#prompt-input").value=v;resizePrompt();scheduleDraftSave();};r.onerror=()=>toast("دسترسی به میکروفون ممکن نشد.",true);r.onend=()=>{$("#voice-button").classList.remove("recording");state.recognition=null;};state.recognition=r;$("#voice-button").classList.add("recording");try{r.start();}catch{state.recognition=null;$("#voice-button").classList.remove("recording");}}
-async function refreshCloudStatus(){
- const el=$("#cloud-status");if(!el)return;
- try{const user=await currentUser();if(!user){el.textContent="وارد نشده‌ای؛ تاریخچه فقط روی همین دستگاه ذخیره می‌شود.";return;}
- const result=await gateway("config-get");el.textContent="متصل: "+user.email+" · "+(result.admin?"مدیر":"کاربر");}
- catch(error){el.textContent="اتصال ابری: "+error.message;}
+function renderProfile(){
+ const user=state.user;
+ const title=user?.user_metadata?.full_name||user?.email?.split("@")[0]||"فضای شخصی";
+ $("#profile-name").textContent=title;
+ $("#profile-meta").textContent=user?.email||"برای همگام‌سازی گفتگوها وارد شو";
+ $("#profile-email").textContent=user?.email||"";
+ $("#profile-avatar").textContent=user?(title.trim().charAt(0).toLocaleUpperCase("fa-IR")||"N"):"N";
+ $("#profile-status").textContent=user?"حساب متصل":"ورود / عضویت";
+ $("#profile-menu-caption").textContent=user?"گفتگوها با حساب NavaAI همگام می‌شوند.":"با حساب NavaAI گفتگوهایت را بین دستگاه‌ها همراه داشته باش.";
+ $("#profile-account-card").hidden=!user;
+ $("#profile-login-action").hidden=!!user;
+ $("#profile-signout").hidden=!user;
 }
-async function cloudAuth(mode){
- const email=$("#cloud-email").value.trim(),password=$("#cloud-password").value;
- if(!email||password.length<8){toast("ایمیل و گذرواژهٔ حداقل ۸ نویسه را وارد کن.",true);return;}
+function toggleProfileMenu(){
+ const menu=$("#profile-menu"),button=$("#profile-button"),open=menu.hidden;
+ menu.hidden=!open;button.setAttribute("aria-expanded",String(open));
+}
+function closeProfileMenu(){
+ const menu=$("#profile-menu");if(!menu)return;
+ menu.hidden=true;$("#profile-button").setAttribute("aria-expanded","false");
+}
+async function syncAccountHistory(){
+ const remote=await syncPull();
+ for(const row of remote){
+  const local=await getChat(row.id);
+  if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);
+ }
+ state.chats=await getAllChats();
+ for(const chat of state.chats)syncPush(chat).catch(()=>{});
+ historyUI($("#history-search").value);
+}
+function openAccountWebsite(){
+ closeProfileMenu();
+ const native=!!window.NavaNative?.openAuthUrl;
+ const url="https://abolfazlsoltan.github.io/AI/website/login.html"+(native?"?native=1":"");
+ if(native)window.NavaNative.openAuthUrl(url);
+ else window.location.assign(url);
+}
+async function handleNativeAuthUrl(rawUrl){
+ if(!rawUrl||state.authCallbackBusy)return;
+ let parsed;try{parsed=new URL(rawUrl);}catch{return;}
+ if(parsed.protocol!=="navaai:"||parsed.hostname!=="auth"||parsed.pathname!=="/callback")return;
+ const handoff=parsed.searchParams.get("token");
+ if(!handoff){toast("پیوند بازگشت حساب ناقص است.",true);return;}
+ state.authCallbackBusy=true;
  try{
-  const result=mode==="signup"?await signUp(email,password):await signIn(email,password);
-  if(result.error)throw result.error;
-  if(mode==="signup"&&!result.data.session){toast("حساب ساخته شد؛ ایمیل را برای تأیید بررسی کن.");return;}
-  await refreshCloudStatus();
-  const remote=await syncPull();for(const row of remote){const local=await getChat(row.id);if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);}
-  state.chats=await getAllChats();historyUI();toast("حساب و همگام‌سازی آماده است.");
- }catch(error){toast(error.message||"ورود ناموفق بود.",true);}
+  await exchangeAuthHandoff(handoff);
+  state.user=await currentUser();
+  renderProfile();
+  try{
+   await syncAccountHistory();
+   toast("ورود موفق بود؛ حساب NavaAI به برنامه متصل شد.");
+  }catch(syncError){
+   console.warn("Account history sync",syncError);
+   toast("ورود موفق بود؛ همگام‌سازی گفتگوها موقتاً انجام نشد.",true);
+  }
+  closeProfileMenu();
+ }catch(error){toast(error.message||"بازگشت به حساب ناموفق بود.",true);}
+ finally{state.authCallbackBusy=false;}
 }
+supabase.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;renderProfile();connectionUI();});
 async function init(){
  state.settings={...defaults,...await getSettings(),provider:"abliterated"};delete state.settings.kitaniKey;delete state.settings.apiKey;delete state.settings.proxyToken;delete state.settings.llmfKey;await putSettings(state.settings);state.webSearch=!!state.settings.webSearch;applyTheme(state.settings.theme);state.chats=await getAllChats();
- try{const cloudChats=await syncPull();for(const row of cloudChats){const local=await getChat(row.id);if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);}state.chats=await getAllChats();for(const chat of state.chats)syncPush(chat).catch(()=>{});}catch{}
+ state.user=await currentUser().catch(()=>null);
+ if(state.user){try{await syncAccountHistory();}catch(error){console.warn("Cloud history sync",error);}}
  if(state.chats.length)await openChat(state.chats[0].id);else{state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now(),draft:"",draftAttachments:[]};state.activeId=state.chat.id;restoreDraft(state.chat);renderChat();}
- fillForm();connectionUI();await refreshCloudStatus();
+ fillForm();connectionUI();renderProfile();
+ if(window.NavaNative?.getPendingAuthUrl){const pending=window.NavaNative.getPendingAuthUrl();if(pending)await handleNativeAuthUrl(pending);}
  checkForUpdates(true).then(result=>{if(result.available)toast("نسخهٔ جدید Nava AI آماده است؛ از تنظیمات برنامه آن را دریافت کن.");});
  if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("SW",e));
 }
@@ -516,9 +561,12 @@ $("#top-settings").addEventListener("click",()=>openSettings());$("#close-settin
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
 document.querySelectorAll(".settings-tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
 $("#check-updates").addEventListener("click",()=>checkForUpdates(false));
-$("#cloud-signin")?.addEventListener("click",()=>cloudAuth("signin"));
-$("#cloud-signup")?.addEventListener("click",()=>cloudAuth("signup"));
-$("#cloud-signout")?.addEventListener("click",async()=>{await signOut();await refreshCloudStatus();toast("از حساب خارج شدی.");});
+$("#profile-button").addEventListener("click",toggleProfileMenu);
+$("#profile-login-action").addEventListener("click",openAccountWebsite);
+$("#profile-settings-action").addEventListener("click",()=>{closeProfileMenu();openSettings();});
+$("#profile-signout").addEventListener("click",async()=>{try{await signOut();state.user=null;renderProfile();connectionUI();closeProfileMenu();toast("از حساب NavaAI خارج شدی.");}catch(error){toast(error.message||"خروج ناموفق بود.",true);}});
+document.addEventListener("click",e=>{if(!e.target.closest("#profile-area"))closeProfileMenu();});
+window.addEventListener("nava-auth-url",e=>{if(window.NavaNative?.getPendingAuthUrl)window.NavaNative.getPendingAuthUrl();handleNativeAuthUrl(e.detail);});
 
 $("#open-update-release").addEventListener("click",()=>{const url=$("#open-update-release").dataset.url||"https://github.com/Abolfazlsoltan/AI/releases/latest";window.open(url,"_blank","noopener");});
 $("#provider-select").addEventListener("change",providerOptions);$("#connection-mode").addEventListener("change",connectionModeOptions);$("#api-key").addEventListener("input",connectionModeOptions);
@@ -529,7 +577,7 @@ $("#theme-select").addEventListener("change",e=>applyTheme(e.target.value));
 $("#clear-all-data").addEventListener("click",async()=>{if(!confirm("همهٔ گفتگوها پاک شوند؟ این کار قابل بازگشت نیست."))return;clearTimeout(draftSaveTimer);clearTimeout(streamSaveTimer);streamSaveTimer=null;if(state.chat)state.chat._deleted=true;if(state.streaming)stop();state.chat=null;state.activeId=null;state.attachments=[];$("#prompt-input").value="";await clearAllChats();state.chats=[];await newChat();toast("همهٔ گفتگوها حذف شدند.");});
 window.addEventListener("pagehide",()=>{persistCurrentDraft().catch(()=>{});});
 $("#suggestion-grid").addEventListener("click",e=>{const c=e.target.closest("[data-prompt]");if(!c)return;$("#prompt-input").value=c.dataset.prompt;resizePrompt();scheduleDraftSave();$("#prompt-input").focus();});
-document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat();}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#history-search").focus();}if(e.key==="Escape")closeSidebar();});
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat();}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#history-search").focus();}if(e.key==="Escape"){closeSidebar();closeProfileMenu();}});
 window.addEventListener("offline",()=>toast("اینترنت قطع شد؛ فقط پوستهٔ برنامه در دسترس است.",true));
 window.addEventListener("nava-mathjax-ready",()=>typesetMath($("#messages")));
 init().catch(e=>{console.error(e);toast("راه‌اندازی برنامه ناموفق بود: "+e.message,true);});

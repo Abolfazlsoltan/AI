@@ -1,4 +1,4 @@
-# Nava AI 1.4.1 — Android, Web and Cloud
+# Nava AI 1.4.2 — Android, Web and Cloud
 
 Nava AI is a Persian RTL chat client with an Abliterated-first model router, a secure Supabase cloud gateway, private conversation/file sync, optional specialist delegation, image generation, and an admin dashboard.
 
@@ -32,13 +32,13 @@ Provider keys are never stored in the browser or repository. They are stored in 
 
 ## First-time setup
 
-1. Create an account in the app settings (email/password). If email confirmation is enabled, verify the email and sign in.
+1. Open the Nava AI profile menu and choose sign in or create account. The hosted login page opens in the system browser and returns to the Android app after authentication.
 2. Open the admin dashboard and sign in with that account.
 3. Claim the first admin using the one-time bootstrap token provided to the repository owner. Only one account can claim bootstrap.
 4. Save the Kitani API key and, if specialist/file/web/image features are wanted, the OpenAI API key in the admin dashboard. Keys are written to Vault and are never displayed again.
 5. Check the model settings and diagnostics page.
 
-The cloud gateway and database schema are deployed. Provider credentials are intentionally not prefilled; they must be supplied by the owner. Image generation and specialist delegation require a valid provider account and quota.
+The cloud gateway and database schema are deployed. Provider credentials are kept in Supabase Vault and are not bundled in the website or APK. Image generation and specialist delegation require a valid provider account and quota.
 
 ## Capabilities and caveats
 
