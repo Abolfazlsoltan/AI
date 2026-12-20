@@ -57,7 +57,7 @@
 .composer-hint{white-space:nowrap}
 .code-block{max-height:440px;overflow:auto;overscroll-behavior:contain}
 .code-block>code{display:block;min-width:max-content;padding:0 2px 3px;white-space:pre;font:12px/1.82 ui-monospace,SFMono-Regular,Consolas,monospace}
-.code-head{position:sticky;top:-38px;z-index:2;background:#10111a}
+.code-head{position:sticky;top:0;z-index:2;background:#10111a}
 .code-actions{display:flex;align-items:center;gap:6px}
 .code-action{padding:4px 9px;border:1px solid rgba(255,255,255,.12);border-radius:7px;background:rgba(255,255,255,.045);color:#c3c4d2;font:10px "Vazirmatn",sans-serif}
 .code-action:hover{border-color:rgba(85,221,194,.45);color:#7de8d1;background:rgba(85,221,194,.09)}
