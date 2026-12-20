@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
   const traceId = crypto.randomUUID();
   try {
     if (action === "bootstrap") {
-      const expected = Deno.env.get("NAVA_BOOTSTRAP_TOKEN") || "";
+      const expected = await secret("NAVA_BOOTSTRAP_TOKEN").catch(() => "");
       if (!expected || input.token !== expected) return json({ error: "Invalid bootstrap token" }, 403);
       const existing = await admin("nava_admins?select=user_id&limit=1");
       if (!existing.ok) throw new Error("Could not check admin registry");
