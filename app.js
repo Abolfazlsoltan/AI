@@ -99,10 +99,10 @@ function connectionUI(){
  $("#connection-subtitle").textContent=automatic?"مدل و موتور بر اساس دسترسی دستگاه انتخاب می‌شود":ready?"آمادهٔ دریافت پیام":"برای شروع، تنظیمات را بررسی کن";
  $("#topbar-model").textContent=providerName()+" · "+(model||"مدل پیش‌فرض");
 }
-async function saveChat(chat=state.chat){if(!chat)return;chat.updatedAt=Date.now();await putChat(chat);state.chats=await getAllChats();historyUI();}
+async function saveChat(chat=state.chat){if(!chat||chat._deleted)return;chat.updatedAt=Date.now();await putChat(chat);state.chats=await getAllChats();historyUI();}
 function snapshotDraft(chat=state.chat){if(!chat)return;chat.draft=$("#prompt-input").value||"";chat.draftAttachments=(state.attachments||[]).map(x=>({...x}));}
-function scheduleDraftSave(){if(!state.chat)return;const target=state.chat;snapshotDraft(target);clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(()=>{if(target.messages?.length||target.draft||target.draftAttachments?.length)saveChat(target).catch(()=>toast("ذخیرهٔ پیش‌نویس ناموفق بود.",true));},350);}
-async function persistCurrentDraft(){if(!state.chat)return;snapshotDraft(state.chat);clearTimeout(draftSaveTimer);if(state.chat.messages?.length||state.chat.draft||state.chat.draftAttachments?.length)await saveChat(state.chat);}
+function scheduleDraftSave(){if(!state.chat)return;const target=state.chat;snapshotDraft(target);clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(()=>{const exists=state.chats.some(item=>item.id===target.id);if(exists||target.messages?.length||target.draft||target.draftAttachments?.length)saveChat(target).catch(()=>toast("ذخیرهٔ پیش‌نویس ناموفق بود.",true));},350);}
+async function persistCurrentDraft(){if(!state.chat)return;snapshotDraft(state.chat);clearTimeout(draftSaveTimer);const exists=state.chats.some(item=>item.id===state.chat.id);if(exists||state.chat.messages?.length||state.chat.draft||state.chat.draftAttachments?.length)await saveChat(state.chat);}
 function restoreDraft(chat){$("#prompt-input").value=chat?.draft||"";state.attachments=(chat?.draftAttachments||[]).map(x=>({...x}));drawAttachments();resizePrompt();}
 function historyUI(filter=""){
  const root=$("#chat-list"),q=filter.trim().toLowerCase(),items=state.chats.filter(c=>!q||(c.title||"").toLowerCase().includes(q)||(c.messages||[]).some(m=>(m.content||"").toLowerCase().includes(q)));
@@ -131,7 +131,7 @@ function renderChat(){
 }
 async function newChat(){await persistCurrentDraft();if(state.streaming)stop();state.editingMessageId=null;state.attachments=[];state.chat={id:uid(),title:"گفتگوی جدید",messages:[],createdAt:Date.now(),updatedAt:Date.now(),draft:"",draftAttachments:[]};state.activeId=state.chat.id;restoreDraft(state.chat);historyUI();renderChat();closeSidebar();$("#prompt-input").focus();}
 async function openChat(id){if(state.activeId===id)return;await persistCurrentDraft();if(state.streaming)stop();state.editingMessageId=null;const c=await getChat(id);if(!c)return;state.chat=c;state.activeId=id;restoreDraft(c);renderChat();closeSidebar();}
-async function removeOne(id){if(!confirm("این گفتگو حذف شود؟"))return;await removeChat(id);state.chats=await getAllChats();if(state.activeId===id){if(state.chats[0])await openChat(state.chats[0].id);else await newChat();}else historyUI($("#history-search").value);}
+async function removeOne(id){if(!confirm("این گفتگو حذف شود؟"))return;clearTimeout(draftSaveTimer);if(state.activeId===id&&state.chat){state.chat._deleted=true;if(state.streaming)stop();clearTimeout(streamSaveTimer);streamSaveTimer=null;state.chat=null;state.activeId=null;state.attachments=[];$("#prompt-input").value="";}await removeChat(id);state.chats=await getAllChats();if(state.activeId===id||!state.activeId){if(state.chats[0])await openChat(state.chats[0].id);else await newChat();}else historyUI($("#history-search").value);}
 function setBusy(on){state.streaming=on;$("#send-button").hidden=on;$("#stop-button").hidden=!on;$("#prompt-input").disabled=on;}
 function stop(){if(!state.controller)return;state.controller.abort();}
 function historyForAI(){return (state.chat?.messages||[]).filter(m=>!m.error&&(m.role!=="assistant"||m.content)).slice(-24).map(m=>({...m}));}
@@ -521,7 +521,7 @@ $("#refresh-models").addEventListener("click",fetchModels);$("#test-connection")
 $("#toggle-key").addEventListener("click",()=>{const el=$("#api-key");el.type=el.type==="password"?"text":"password";$("#toggle-key").textContent=el.type==="password"?"نمایش":"مخفی";});
 $("#temperature").addEventListener("input",()=>$("#temperature-value").textContent=Number($("#temperature").value).toLocaleString("fa-IR"));
 $("#theme-select").addEventListener("change",e=>applyTheme(e.target.value));
-$("#clear-all-data").addEventListener("click",async()=>{if(!confirm("همهٔ گفتگوها پاک شوند؟ این کار قابل بازگشت نیست."))return;await clearAllChats();state.chats=[];await newChat();toast("همهٔ گفتگوها حذف شدند.");});
+$("#clear-all-data").addEventListener("click",async()=>{if(!confirm("همهٔ گفتگوها پاک شوند؟ این کار قابل بازگشت نیست."))return;clearTimeout(draftSaveTimer);clearTimeout(streamSaveTimer);streamSaveTimer=null;if(state.chat)state.chat._deleted=true;if(state.streaming)stop();state.chat=null;state.activeId=null;state.attachments=[];$("#prompt-input").value="";await clearAllChats();state.chats=[];await newChat();toast("همهٔ گفتگوها حذف شدند.");});
 window.addEventListener("pagehide",()=>{persistCurrentDraft().catch(()=>{});});
 $("#suggestion-grid").addEventListener("click",e=>{const c=e.target.closest("[data-prompt]");if(!c)return;$("#prompt-input").value=c.dataset.prompt;resizePrompt();scheduleDraftSave();$("#prompt-input").focus();});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat();}if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#history-search").focus();}if(e.key==="Escape")closeSidebar();});
