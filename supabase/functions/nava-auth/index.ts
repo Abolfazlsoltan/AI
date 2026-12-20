@@ -37,7 +37,9 @@ Deno.serve(async (req: Request) => {
       method: "POST", body: JSON.stringify({ type: "magiclink", email: user.email })
     });
     const linkData = await generated.json().catch(() => ({}));
-    const tokenHash = linkData?.properties?.hashed_token;
+    // The GoTrue admin REST endpoint returns hashed_token at the response root.
+    // The Supabase JS SDK wraps it under data.properties, so accept both forms.
+    const tokenHash = linkData?.hashed_token ?? linkData?.properties?.hashed_token;
     if (!generated.ok || !tokenHash) return json({ error: "ساخت نشست ورود برای برنامه ناموفق بود." }, 502);
     return json({ token_hash: tokenHash, type: "magiclink" });
   } catch (error) {
