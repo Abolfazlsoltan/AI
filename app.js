@@ -2,7 +2,7 @@ import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, cl
 import { listGeminiModels, streamGemini } from "./gemini.js";
 import { gateway, signOut, currentUser, syncPull, syncPush, reportEvent, supabase, exchangeAuthHandoff } from "./cloud.js";
 const $ = (s) => document.querySelector(s);
-const APP_VERSION = "1.4.2";
+const APP_VERSION = "1.4.3";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
 const defaults = {provider:"abliterated",temperature:.7,thinking:false,reasoningEffort:"medium",systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark",cloudSync:true};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false,user:null,authCallbackBusy:false};
@@ -268,7 +268,7 @@ async function streamAbliterated(messages,s,signal,onChunk,onReasoning,searchRes
  }
  const body={model:s.kitaniModel||"qwen/qwen4-35b-a3b-abliterated",messages:list,stream:true,temperature:Number(s.temperature),max_tokens:4096,reasoning_effort:s.thinking?(s.reasoningEffort||"medium"):"none"};
  let response;
- try{response=await gateway("chat",{messages,systemPrompt:s.systemPrompt,temperature:s.temperature,thinking:s.thinking,reasoningEffort:s.reasoningEffort,webSearch:state.webSearch});}
+ try{response=await gateway("chat",{messages,systemPrompt:s.systemPrompt,temperature:s.temperature,thinking:s.thinking,reasoningEffort:s.reasoningEffort,webSearch:state.webSearch},{signal});}
  catch(error){if(error?.name==="AbortError")throw error;throw new Error(error?.message||"ارتباط با درگاه Kitani برقرار نشد؛ اتصال اینترنت را بررسی کن.");}
  if(!response.ok){let detail="";try{const data=await response.json();detail=data?.error?.message||data?.message||"";}catch{}throw new Error(kitaniErrorMessage(response.status,detail));}
  if(!response.body)throw new Error("پاسخ زندهٔ سرویس Kitani در این دستگاه پشتیبانی نمی‌شود.");
@@ -301,6 +301,8 @@ function abortable(promise,signal){
 }
 async function runAI(messages,assistant){
  const targetChat=state.chat,s=state.settings,controller=new AbortController();
+ controller.timedOut=false;
+ const requestTimeout=setTimeout(()=>{controller.timedOut=true;controller.abort();},120000);
  state.controller=controller;setBusy(true);renderChat();
  let body=$("#messages [data-message-id='"+assistant.id+"'] .message-content");
  let reasoningNode=null;
@@ -335,7 +337,11 @@ async function runAI(messages,assistant){
   assistant.content=answer||assistant.content||"پاسخی دریافت نشد.";
   assistant.providerUsed="abliterated";
  }catch(error){
-  if(error?.name==="AbortError"||controller.signal.aborted){
+  if(controller.timedOut){
+   assistant.error="زمان انتظار برای پاسخ مدل تمام شد. لطفاً دوباره تلاش کن.";
+   if(!assistant.content)assistant.content="سرویس هوش مصنوعی در زمان تعیین‌شده پاسخ نداد.";
+   toast(assistant.error,true);
+  }else if(error?.name==="AbortError"||controller.signal.aborted){
    assistant.cancelled=true;
    if(!assistant.content)assistant.content="پاسخ پیش از دریافت متن متوقف شد.";
   }else{
@@ -344,6 +350,7 @@ async function runAI(messages,assistant){
    toast(assistant.error,true);
   }
  }finally{
+  clearTimeout(requestTimeout);
   assistant.streaming=false;
   if(state.controller===controller)state.controller=null;
   clearTimeout(streamSaveTimer);streamSaveTimer=null;
