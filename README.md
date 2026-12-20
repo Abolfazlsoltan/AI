@@ -1,75 +1,72 @@
-# Nava AI — نسخهٔ اندروید و وب
+# Nava AI 1.4.0 — Android, Web and Cloud
 
-Nava AI یک فضای گفتگوی فارسی و راست‌به‌چپ است که هم به‌صورت وب/PWA و هم به‌شکل APK اندروید (Capacitor) اجرا می‌شود. در نسخهٔ 1.3.0 تمرکز اصلی روی تجربهٔ چت، ذخیرهٔ پیش‌نویس‌ها و اتصال اختصاصی به مدل Abliterated از Kitani است.
+Nava AI is a Persian RTL chat client with an Abliterated-first model router, a secure Supabase cloud gateway, private conversation/file sync, optional specialist delegation, image generation, and an admin dashboard.
 
-## دریافت و استفاده
+## Live services
 
-- **وب‌سایت همراه:** https://abolfazlsoltan.github.io/AI/website/
-- **باز کردن برنامهٔ وب:** https://abolfazlsoltan.github.io/AI/
-- **آخرین نسخهٔ اندروید:** https://github.com/Abolfazlsoltan/AI/releases/latest
-- **راهنمای اتصال:** https://abolfazlsoltan.github.io/AI/website/guide.html
+- App: https://abolfazlsoltan.github.io/AI/
+- Companion site: https://abolfazlsoltan.github.io/AI/website/
+- Admin dashboard: https://abolfazlsoltan.github.io/AI/website/admin.html
+- Setup guide: https://abolfazlsoltan.github.io/AI/website/guide.html
+- Android APK release: https://github.com/Abolfazlsoltan/AI/releases/latest
+- Play Store AAB workflow: Actions → Build Nava AI Play Store Bundle
 
-برای نصب APK، فایل `Nava-AI.apk` را از صفحهٔ انتشار دریافت کن و نصب را در Android تأیید کن. اندروید اجازهٔ نصب بی‌صدای APK را نمی‌دهد. اگر دستگاه خطای ناسازگاری امضا داد، نسخهٔ آزمایشی قدیمی را حذف و APK جدید را نصب کن؛ این build با کلید امضای شخصی CI امضا می‌شود و کلید Play Store نیست.
+## Model routing
 
-## قابلیت‌های نسخهٔ 1.3.0
+1. Primary: `qwen/qwen4-35b-a3b-abliterated` through Kitani. It remains the default text/reasoning model.
+2. Specialist: optional OpenAI Responses API model, invoked only when the primary model lacks a capability (PDF/image understanding, live web search, etc.). Its findings are appended as a specialist report and the primary model writes the final response.
+3. Image generation: OpenAI Images API, separate from the primary chat model.
+4. A specialist failure is surfaced; the system does not silently replace the primary model.
 
-- رابط چت واکنش‌گرا، فارسی و RTL با رنگ برند یشمی؛ یک ورودی اصلی برای تنظیمات.
-- ارسال فقط از طریق دکمهٔ ارسال؛ کلید Enter داخل کادر متن، خط جدید می‌سازد.
-- نمایش جریانی پاسخ Kitani، دکمهٔ توقف و ذخیرهٔ پاسخ نیمه‌کاره.
-- ذخیرهٔ گفتگوها، متن پیش‌نویس و فایل‌های متنی در IndexedDB همان مرورگر/WebView.
-- حالت تفکر مدل از طریق پارامتر `reasoning_effort`؛ متن تفکر بازگشتی جداگانه نمایش داده می‌شود.
-- جستجوی زندهٔ دانشنامه‌ای Wikipedia فارسی و انگلیسی با پیوند منابع. این قابلیت موتور جستجوی عمومی کل وب نیست.
-- Markdown شامل تیترها، فهرست‌ها، جدول‌ها، نقل‌قول و کدهای قالب‌بندی‌شده؛ کادر کد دارای کپی و دانلود است.
-- رندر فرمول‌های LaTeX با MathJax؛ برای بارگذاری کتابخانه به اینترنت نیاز است.
-- پیوست فایل‌های متنی و کد مانند TXT، MD، CSV، JSON، HTML، CSS، JS/TS، Python، Java و Kotlin (حداکثر ۱٫۵ مگابایت برای هر فایل).
-- تبدیل گفتار به متن در مرورگرهایی که Web Speech API را پشتیبانی می‌کنند.
-- بررسی نسخهٔ منتشرشده در برنامه و به‌روزرسانی پوستهٔ PWA با cache جدید.
+Provider keys are never stored in the browser or repository. They are stored in Supabase Vault through the authenticated admin gateway.
 
-## اتصال مدل Abliterated
+## Cloud architecture
 
-مدل اصلی در این نسخه قفل شده است:
+- Supabase project in eu-west-1.
+- Supabase Auth email/password.
+- Edge Function `nava-api` with JWT verification.
+- PostgreSQL tables: `nava_conversations`, `nava_user_settings`, `nava_events`, `nava_admins`, `nava_app_config`, `nava_admin_audit`, and `nava_secret_refs`.
+- Private Storage bucket `nava-files`, scoped by user ID.
+- RLS is enabled on user data. Diagnostics omit message prompts and provider payloads by default.
+- Admin: https://abolfazlsoltan.github.io/AI/website/admin.html
 
-`qwen/qwen4-35b-a3b-abliterated`
+## First-time setup
 
-1. در [Kitani](https://kitani.ai/) حساب ایجاد کن و API Key بگیر.
-2. Nava AI را باز کن و از آیکون تنظیمات به بخش «اتصال هوش مصنوعی» برو.
-3. کلید را در فیلد Kitani وارد کن.
-4. «آزمایش اتصال» را بزن و در صورت موفقیت تنظیمات را ذخیره کن.
+1. Create an account in the app settings (email/password). If email confirmation is enabled, verify the email and sign in.
+2. Open the admin dashboard and sign in with that account.
+3. Claim the first admin using the one-time bootstrap token provided to the repository owner. Only one account can claim bootstrap.
+4. Save the Kitani API key and, if specialist/file/web/image features are wanted, the OpenAI API key in the admin dashboard. Keys are written to Vault and are never displayed again.
+5. Check the model settings and diagnostics page.
 
-API از مسیر `https://api.kitani.ai/v1/chat/completions` و قالب سازگار با OpenAI استفاده می‌کند. هیچ مدل معمولی یا provider دیگری به‌صورت خودکار جایگزین نمی‌شود. قیمت، سهمیه و دسترسی مدل ممکن است با نوع حساب Kitani تغییر کند؛ رایگان و نامحدود بودن سرویس تضمین نمی‌شود.
+The cloud gateway and database schema are deployed. Provider credentials are intentionally not prefilled; they must be supplied by the owner. Image generation and specialist delegation require a valid provider account and quota.
 
-### حریم خصوصی کلید و گفتگو
+## Capabilities and caveats
 
-کلید API در IndexedDB همان دستگاه ذخیره می‌شود و در مخزن کد قرار ندارد. با این حال، کلید در یک برنامهٔ کلاینتی کاملاً محرمانه نیست؛ این روش را برای سرویس عمومی چندکاربره استفاده نکن. برای نسخهٔ عمومی باید پراکسی سمت سرور، احراز هویت، محدودسازی نرخ و کنترل سوءاستفاده اضافه شود.
+- Cloud chat sync is account-scoped; private attachments are uploaded to Storage.
+- File/image/PDF specialist analysis is delegated to the configured specialist; the Abliterated model composes the final answer.
+- Web search uses the Responses API web-search tool when enabled.
+- Image generation requires an OpenAI image-capable API account.
+- The specialist model name and image model are admin-configurable. Verify that the chosen model is enabled for the API account.
+- Diagnostic events retain status, stage, provider/model, error code and trace ID; no full prompt or uploaded file content is logged.
+- A secure public service still needs abuse/rate controls, user quotas, privacy policy, terms, and operational monitoring before broad public launch.
 
-متن پیام‌ها و محتوای فایل‌های متنی برای تولید پاسخ به Kitani ارسال می‌شود. از ارسال گذرواژه، کلید خصوصی کیف پول، اطلاعات بانکی یا داده‌های بسیار حساس خودداری کن. پاک کردن داده‌های مرورگر یا برنامه می‌تواند تاریخچه و کلید محلی را حذف کند. همگام‌سازی ابری و ورود با شمارهٔ موبایل در این نسخه فعال نیست.
+## Android and Play Store
 
-## محدودیت‌های فعلی
+The existing personal APK workflow remains separate from Play Store signing. A manual workflow now builds a signed Android App Bundle and can optionally upload it to the Play Console internal track. It requires these repository Actions secrets:
 
-- تحلیل مستقیم تصویر و PDF در اتصال متنی فعلی فعال نیست.
-- تولید تصویر و مدل بینایی هنوز به provider و API مستقل نیاز دارند.
-- جستجوی زنده فعلاً به Wikipedia فارسی و انگلیسی محدود است.
-- حساب کاربری، پیامک و همگام‌سازی گفتگوها بین چند دستگاه پیاده‌سازی نشده است.
-- متن تفکر فقط در صورتی نشان داده می‌شود که API آن را در پاسخ جریانی ارسال کند.
+- `NAVA_UPLOAD_KEYSTORE_BASE64`
+- `NAVA_KEYSTORE_PASSWORD`
+- `NAVA_KEY_ALIAS`
+- `NAVA_KEY_PASSWORD`
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (only when enabling upload)
 
-## توسعه و ساخت
+The app package ID is `com.navaai.assistant`. A Play Console developer account, app listing, data safety declarations, content rating, privacy policy, store assets, Play App Signing setup, and policy review are still required. A workflow cannot create or approve the Play Console account on the owner's behalf.
 
-پروژه از HTML/CSS/JavaScript ماژولار، IndexedDB و Capacitor استفاده می‌کند. رابط وب در ریشهٔ مخزن است؛ وب‌سایت معرفی و راهنما داخل پوشهٔ `website/` قرار دارد.
-
-برای اجرای محلی، پوشهٔ پروژه را با یک وب‌سرور محلی باز کن:
+## Development
 
 ```bash
-python -m http.server 8000
+npm run prepare:web
+npm run validate:release
 ```
 
-سپس `http://localhost:8000` را باز کن. برای ساخت APK، در GitHub وارد Actions شو و workflow با عنوان **Build Nava AI Android APK** را اجرا کن. push به شاخهٔ اصلی نیز به‌صورت خودکار build ایجاد می‌کند. انتشار پایدار `android-latest` فقط پس از build موفق به‌روز می‌شود.
-
-## ساختارهای مهم
-
-- `app.js` — رابط چت، ارسال، جریان پاسخ، جستجو و تنظیمات
-- `db.js` — ذخیره‌سازی محلی گفتگوها و تنظیمات در IndexedDB
-- `index.html` و `styles.css` — رابط کاربری اصلی
-- `website/` — وب‌سایت معرفی و راهنمای کاربر
-- `app-version.json` — اطلاعات نسخه برای updater
-- `sw.js` — پوستهٔ PWA و cache
-- `.github/workflows/` — ساخت و انتشار APK و GitHub Pages
+Android builds use Capacitor and Gradle via GitHub Actions. Cloud Edge Function source is in `supabase/functions/nava-api/index.ts`; the migration and RLS/storage policies are in the connected Supabase project.
