@@ -64,7 +64,7 @@ resend.onclick=()=>busy(resend,async()=>{
  status("authStatus","ایمیل تأیید دوباره درخواست شد. کد جدید را وارد کادر پایین کن؛ کد قبلی ممکن است دیگر معتبر نباشد.");$("otpCode").focus();
 });
 verifyOtp.onclick=()=>busy(verifyOtp,async()=>{
- const email=$("email").value.trim(),token=$("otpCode").value.trim().replace(/\\s+/g,"");
+ const email=$("email").value.trim(),token=$("otpCode").value.trim().replace(/\s+/g,"");
  if(!email){status("authStatus","ابتدا ایمیلی را وارد کن که کد برای آن ارسال شده است.");return;}
  if(!token){status("authStatus","کد دریافتی از ایمیل را وارد کن.");return;}
  const {data,error}=await supabase.auth.verifyOtp({email,token,type:"signup"});
