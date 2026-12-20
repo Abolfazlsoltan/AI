@@ -280,6 +280,12 @@
       </section>
 
       <section class="settings-panel" data-panel="data">
+        <div class="settings-section-title"><span class="section-icon">☁</span><div><h3>حساب و همگام‌سازی ابری</h3><p>برای انتقال گفتگوها میان دستگاه‌ها وارد حساب Nava AI شو.</p></div></div>
+        <label class="field-label" for="cloud-email">ایمیل</label><input class="field-control" id="cloud-email" type="email" autocomplete="username" placeholder="name@example.com">
+        <label class="field-label" for="cloud-password">گذرواژه</label><input class="field-control" id="cloud-password" type="password" autocomplete="current-password" placeholder="حداقل ۸ نویسه">
+        <div class="settings-actions"><button class="outline-button" type="button" id="cloud-signin">ورود</button><button class="outline-button" type="button" id="cloud-signup">ساخت حساب</button><button class="danger-button" type="button" id="cloud-signout">خروج</button></div>
+        <div class="settings-status" id="cloud-status" role="status">بررسی وضعیت حساب…</div>
+        <p class="field-help">تاریخچهٔ حساب فقط با شناسهٔ خودت ذخیره می‌شود. از فایل‌ها و پیام‌های حساس برای آزمایش استفاده نکن. ایمیل ممکن است برای تأیید حساب نیازمند تأیید باشد.</p>
         <div class="settings-section-title"><span class="section-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5m-16 7v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg></span><div><h3>حافظهٔ محلی</h3><p>گفتگوها فقط در همین مرورگر ذخیره می‌شوند.</p></div></div>
         <div class="data-card"><div><strong>خروجی گرفتن از گفتگو</strong><small>گفتگوی باز را به فایل Markdown تبدیل کن.</small></div><button class="outline-button" type="button" id="export-from-settings">دریافت فایل</button></div>
         <div class="data-card danger-card"><div><strong>پاک کردن همهٔ گفتگوها</strong><small>این کار تاریخچهٔ محلی را برای همیشه حذف می‌کند.</small></div><button class="danger-button" type="button" id="clear-all-data">پاک کردن</button></div>
