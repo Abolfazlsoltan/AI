@@ -1,0 +1,88 @@
+name: Build Nava AI Play Store Bundle
+on:
+  workflow_dispatch:
+    inputs:
+      publish_internal:
+        description: Upload to Google Play internal testing after a successful signed bundle build
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare app
+        run: |
+          npm run prepare:web
+          npm install --no-save --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android sharp
+          npx cap add android
+          npx cap sync android
+          node scripts/generate-android-icons.mjs
+          npm run configure:android
+      - name: Configure Play upload signing
+        env:
+          NAVA_UPLOAD_KEYSTORE_BASE64: ${{ secrets.NAVA_UPLOAD_KEYSTORE_BASE64 }}
+          NAVA_KEYSTORE_PASSWORD: ${{ secrets.NAVA_KEYSTORE_PASSWORD }}
+          NAVA_KEY_ALIAS: ${{ secrets.NAVA_KEY_ALIAS }}
+          NAVA_KEY_PASSWORD: ${{ secrets.NAVA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$NAVA_UPLOAD_KEYSTORE_BASE64"
+          mkdir -p android/app/keystores
+          echo "$NAVA_UPLOAD_KEYSTORE_BASE64" | base64 --decode > android/app/keystores/nava-upload.jks
+          cat >> android/gradle.properties <<EOF
+          NAVAAI_STORE_FILE=keystores/nava-upload.jks
+          NAVAAI_STORE_PASSWORD=$NAVA_KEYSTORE_PASSWORD
+          NAVAAI_KEY_ALIAS=$NAVA_KEY_ALIAS
+          NAVAAI_KEY_PASSWORD=$NAVA_KEY_PASSWORD
+          EOF
+          cat >> android/app/build.gradle <<'EOF'
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(NAVAAI_STORE_FILE)
+                      storePassword NAVAAI_STORE_PASSWORD
+                      keyAlias NAVAAI_KEY_ALIAS
+                      keyPassword NAVAAI_KEY_PASSWORD
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+      - name: Build signed Android App Bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nava-AI-Play-Store-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload to Google Play internal testing
+        if: inputs.publish_internal
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.navaai.assistant
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
