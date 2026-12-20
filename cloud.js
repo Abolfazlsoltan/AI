@@ -27,7 +27,7 @@ export async function syncPush(conversation){
  const user=await currentUser();if(!user)return null;
  const copy=structuredClone(conversation);
  for(const message of copy.messages||[])for(const attachment of message.attachments||[]){
-  if(attachment.dataUrl&&String(attachment.dataUrl).startsWith("data:")){
+  if(attachment.dataUrl&&!attachment.storagePath&&String(attachment.dataUrl).startsWith("data:")){
    const response=await fetch(attachment.dataUrl),blob=await response.blob(),path=user.id+"/"+copy.id+"/"+attachment.id;
    const {error}=await supabase.storage.from("nava-files").upload(path,blob,{upsert:true,contentType:attachment.mimeType||blob.type});
    if(error)throw error;attachment.storagePath=path;delete attachment.dataUrl;
