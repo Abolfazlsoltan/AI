@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
       if (!key) return json({ error: "Image provider is not configured in the admin panel" }, 503);
       const prompt = String(input.prompt || "").slice(0, 4000);
       if (!prompt.trim()) return json({ error: "Image prompt required" }, 400);
-      const model = String(config.image?.model || "gpt-image-1");
+      const model = String(config.image?.model || "gpt-image-2.5-flare");
       const upstream = await fetch("https://api.openai.com/v1/images/generations", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ model, prompt, size: input.size || config.image?.defaultSize || "1024x1024", n: 1 }) });
       const data = await upstream.json();
       if (!upstream.ok) throw new Error(data?.error?.message || "Image generation failed");
@@ -154,7 +154,7 @@ Deno.serve(async (req: Request) => {
           else if (a.text) inputContent.push({ type: "input_text", text: "File " + a.name + ":\n" + String(a.text).slice(0,60000) });
         }
         if (wantsSearch) inputContent.push({ type: "input_text", text: "Search the web for: " + String(last?.content || "").slice(0,4000) });
-        const model = String(config.delegation?.model || "gpt-4.1");
+        const model = String(config.delegation?.model || "gpt-6-luna");
         const resp = await fetch("https://api.openai.com/v1/responses", { method: "POST", headers: { Authorization: "Bearer " + specialistKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, tools: wantsSearch ? [{ type: "web_search" }] : undefined, input: [{ role: "user", content: inputContent }] }) });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data?.error?.message || "Specialist task failed");
