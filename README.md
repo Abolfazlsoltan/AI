@@ -73,7 +73,3 @@ python -m http.server 8000
 - `app-version.json` — اطلاعات نسخه برای updater
 - `sw.js` — پوستهٔ PWA و cache
 - `.github/workflows/` — ساخت و انتشار APK و GitHub Pages
-
-## مجوز
-
-MIT.
