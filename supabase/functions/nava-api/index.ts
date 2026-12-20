@@ -182,7 +182,23 @@ Deno.serve(async (req: Request) => {
       const history = messages.map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0,60000) }));
       const promptMessages = [{ role: "system", content: system + (specialistSummary ? "\n\nگزارش متخصص (ابزار کمکی؛ پاسخ نهایی را خودت بساز):\n" + specialistSummary.slice(0,30000) : "") }, ...history];
       const model = String(config.primary?.model || "qwen/qwen4-35b-a3b-abliterated");
-      const upstream = await fetch("https://api.kitani.ai/v1/chat/completions", { method: "POST", headers: { Authorization: "Bearer " + kitaniKey, "Content-Type": "application/json" }, body: JSON.stringify({ model, messages: promptMessages, stream: true, temperature: Number(input.temperature ?? 0.7), max_tokens: 4096, reasoning_effort: input.thinking ? (input.reasoningEffort || "medium") : "none" }) });
+      let upstream: Response;
+      try {
+        upstream = await fetch("https://api.kitani.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + kitaniKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages: promptMessages, stream: true, temperature: Number(input.temperature ?? 0.7), max_tokens: 4096, reasoning_effort: input.thinking ? (input.reasoningEffort || "medium") : "none" }),
+          signal: AbortSignal.any([req.signal, AbortSignal.timeout(115000)])
+        });
+      } catch (error) {
+        const timedOut = error instanceof Error && error.name === "TimeoutError";
+        const message = timedOut
+          ? "سرویس مدل در زمان تعیین‌شده پاسخ نداد؛ دوباره تلاش کن."
+          : "درخواست مدل لغو یا قطع شد.";
+        await event(user.id, { trace_id: traceId, level: timedOut ? "error" : "warning", event_type: "provider-request", provider: "kitani", model, code: timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_ABORT", message });
+        if (timedOut) return json({ error: message, code: "UPSTREAM_TIMEOUT", traceId }, 504);
+        throw error;
+      }
       if (!upstream.ok) { const detail = await upstream.text(); await event(user.id, { trace_id: traceId, level: "error", event_type: "provider-error", provider: "kitani", model, code: String(upstream.status), message: detail.slice(0,400) }); return new Response(detail, { status: upstream.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }); }
       const transform = new TransformStream({
         transform(chunk, controller) {
