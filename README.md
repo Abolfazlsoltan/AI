@@ -1,4 +1,4 @@
-# Nava AI 1.4.0 — Android, Web and Cloud
+# Nava AI 1.4.1 — Android, Web and Cloud
 
 Nava AI is a Persian RTL chat client with an Abliterated-first model router, a secure Supabase cloud gateway, private conversation/file sync, optional specialist delegation, image generation, and an admin dashboard.
 
