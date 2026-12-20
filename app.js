@@ -21,7 +21,7 @@ function inlineMD(v){
 function highlightCode(code,language){
  const lang=String(language||"").toLowerCase().replace(/[^a-z0-9_+-]/g,"");
  if(["html","htm","xml","svg","jsx","tsx","vue"].includes(lang)){
-  return String(code).replace(/<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>/g,token=>'<span class="tok-tag">'+esc(token).replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g,'<span class="tok-string">$1</span>')+"</span>");
+  return esc(String(code)).replace(/&lt;\/?[A-Za-z][\s\S]*?&gt;/g,token=>'<span class="tok-tag">'+token.replace(/(&quot;[^&]*?&quot;|&#39;[^&]*?&#39;)/g,'<span class="tok-string">$1</span>')+"</span>");
  }
  const sets={
   python:"def class return if elif else for while import from as try except finally with async await True False None lambda pass break continue in is and or not raise yield global nonlocal assert",
@@ -87,6 +87,7 @@ function markdown(source){
 }
 function typesetMath(root){
  if(!root||!window.MathJax?.typesetPromise)return;
+ window.MathJax.typesetClear?.([root]);
  window.MathJax.typesetPromise([root]).catch(()=>{});
 }
 function toast(msg,error=false){const n=document.createElement("div");n.className="toast"+(error?" error":"");n.textContent=msg;$("#toast-region").append(n);setTimeout(()=>n.remove(),3400);}
@@ -436,7 +437,7 @@ function providerOptions(){const p=$("#provider-select").value;for(const id of [
 function connectionModeOptions(){const proxy=$("#connection-mode").value==="proxy";$("#direct-fields").hidden=proxy;$("#proxy-fields").hidden=!proxy;$("#refresh-models").disabled=!proxy&&!$("#api-key").value.trim();}
 function gpuStatus(){const el=$("#webllm-status");if(!el)return;el.classList.toggle("error",!navigator.gpu);el.textContent=navigator.gpu?"WebGPU شناسایی شد؛ اجرای مدل به GPU و حافظهٔ آزاد وابسته است.":"WebGPU در این مرورگر در دسترس نیست.";}
 function collect(){return {...defaults,...state.settings,provider:"abliterated",kitaniKey:$("#kitani-key").value.trim(),kitaniModel:defaults.kitaniModel,thinking:$("#thinking-default").checked,connectionMode:$("#connection-mode").value,apiKey:$("#api-key").value.trim(),proxyUrl:$("#proxy-url").value.trim(),proxyToken:$("#proxy-token").value.trim(),model:$("#model-select").value||defaults.model,puterModel:$("#puter-model").value.trim()||defaults.puterModel,localModel:$("#local-model").value,llmfEndpoint:$("#llmf-endpoint").value.trim(),llmfModel:$("#llmf-model").value.trim()||"auto",llmfKey:$("#llmf-key").value.trim(),temperature:Number($("#temperature").value),theme:$("#theme-select").value,systemPrompt:$("#system-prompt").value.trim()};}
-async function saveSettings(){state.settings=collect();if(!state.settings.kitaniKey){toast("ابتدا کلید API Kitani را وارد کن.",true);return;}state.webSearch=!!state.settings.webSearch;await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();$("#thinking-button").setAttribute("aria-pressed",String(!!state.settings.thinking));closeSettings();toast("تنظیمات ذخیره شد.");}
+async function saveSettings(){state.settings=collect();state.webSearch=!!state.settings.webSearch;await putSettings(state.settings);applyTheme(state.settings.theme);connectionUI();$("#thinking-button").setAttribute("aria-pressed",String(!!state.settings.thinking));closeSettings();toast(state.settings.kitaniKey?"تنظیمات ذخیره شد.":"تنظیمات ذخیره شد؛ برای گفتگو، کلید Kitani را وارد کن.");}
 function applyTheme(v){let t=v;if(v==="system")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#11121a":"#f7f7fb";}
 async function testConnection(){
  const s=collect(),status=$("#settings-status");status.hidden=false;status.classList.remove("error");status.textContent="در حال بررسی…";
