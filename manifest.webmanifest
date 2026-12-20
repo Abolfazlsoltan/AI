@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Nava AI — دستیار هوشمند",
   "short_name": "Nava AI",
-  "description": "دستیار هوشمند فارسی با چند موتور ابری و محلی",
+  "description": "گفتگوی هوشمند فارسی با مدل Abliterated و ابزارهای حرفه‌ای",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
