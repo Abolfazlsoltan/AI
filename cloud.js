@@ -30,7 +30,7 @@ export async function syncPush(conversation){
   if(attachment.dataUrl&&!attachment.storagePath&&String(attachment.dataUrl).startsWith("data:")){
    const response=await fetch(attachment.dataUrl),blob=await response.blob(),path=user.id+"/"+copy.id+"/"+attachment.id;
    const {error}=await supabase.storage.from("nava-files").upload(path,blob,{upsert:true,contentType:attachment.mimeType||blob.type});
-   if(error)throw error;attachment.storagePath=path;delete attachment.dataUrl;
+   if(error)throw error;attachment.storagePath=path;const original=(conversation.messages||[]).find(m=>m.id===message.id)?.attachments?.find(a=>a.id===attachment.id);if(original)original.storagePath=path;delete attachment.dataUrl;}else if(attachment.storagePath){delete attachment.dataUrl;
   }
  }
  const r=await gateway("sync-push",{conversation:copy});return r.json();
