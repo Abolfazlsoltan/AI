@@ -7,6 +7,7 @@ const files = [
   "index.html",
   "app.js",
   "db.js",
+  "cloud.js",
   "gemini.js",
   "styles.css",
   "manifest.webmanifest",
