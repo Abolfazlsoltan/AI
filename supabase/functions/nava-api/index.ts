@@ -62,14 +62,12 @@ Deno.serve(async (req: Request) => {
   const traceId = crypto.randomUUID();
   try {
     if (action === "bootstrap") {
-      const expected = await secret("NAVA_BOOTSTRAP_TOKEN").catch(() => "");
-      if (!expected || input.token !== expected) return json({ error: "Invalid bootstrap token" }, 403);
-      const existing = await admin("nava_admins?select=user_id&limit=1");
-      if (!existing.ok) throw new Error("Could not check admin registry");
-      if ((await existing.json()).length) return json({ error: "Bootstrap has already been claimed" }, 409);
-      const r = await admin("nava_admins", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: user.id, email: user.email }) });
-      if (!r.ok) throw new Error("Could not create first admin");
-      await audit(user.id, "bootstrap", undefined);
+      const claimed = await rpc("nava_claim_first_admin", {
+        p_user: user.id,
+        p_email: user.email || null,
+        p_token: String(input.token || "")
+      }).catch(() => false);
+      if (!claimed) return json({ error: "Invalid bootstrap token or bootstrap has already been claimed" }, 403);
       return json({ ok: true });
     }
     const owner = await isAdmin(user.id);
