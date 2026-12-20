@@ -71,10 +71,6 @@ if (!activity.includes("// Nava AI: support JavaScript auth popups inside the An
     "import android.net.Uri;",
     "import android.webkit.JavascriptInterface;",
     "import org.json.JSONObject;",
-    "import android.content.Intent;",
-    "import android.net.Uri;",
-    "import android.webkit.JavascriptInterface;",
-    "import org.json.JSONObject;",
     "import android.os.Message;",
     "import android.view.WindowManager;",
     "import android.webkit.CookieManager;",
@@ -148,95 +144,9 @@ if (!activity.includes("// Nava AI: support JavaScript auth popups inside the An
   const finalClose = activity.lastIndexOf("}");
   if (finalClose < 0) throw new Error("Could not locate MainActivity class end.");
   activity = activity.slice(0, finalClose) + nativeMethods + "\n" + activity.slice(finalClose);
-  const webViewMarker = "WebView mainWebView = bridge.getWebView();";
-  const webViewAt = activity.indexOf(webViewMarker);
-  if (webViewAt < 0) throw new Error("Could not locate main WebView in MainActivity.");
-  const webViewEnd = webViewAt + webViewMarker.length;
-  activity = activity.slice(0, webViewEnd) + `
-        mainWebView.addJavascriptInterface(new NavaAuthBridge(), "NavaNative");
-        Uri launchUri = getIntent() == null ? null : getIntent().getData();
-        if (isNavaAuthUri(launchUri)) navaPendingAuthUrl = launchUri.toString();
-` + activity.slice(webViewEnd);
-  const nativeMethods = `
-    // Nava AI: hand off browser authentication to the native app through a single-use URI.
-    private volatile String navaPendingAuthUrl = "";
-
-    private boolean isNavaAuthUri(Uri uri) {
-        return uri != null && "navaai".equals(uri.getScheme()) &&
-            "auth".equals(uri.getHost()) && "/callback".equals(uri.getPath());
-    }
-
-    private final class NavaAuthBridge {
-        @JavascriptInterface
-        public void openAuthUrl(String rawUrl) {
-            try {
-                Uri uri = Uri.parse(rawUrl);
-                if (!"https".equals(uri.getScheme()) ||
-                    !"abolfazlsoltan.github.io".equals(uri.getHost()) ||
-                    !"/AI/website/login.html".equals(uri.getPath())) return;
-                runOnUiThread(() -> startActivity(new Intent(Intent.ACTION_VIEW, uri)));
-            } catch (Exception ignored) { }
-        }
-
-        @JavascriptInterface
-        public String getPendingAuthUrl() {
-            synchronized (MainActivity.this) {
-                String value = navaPendingAuthUrl;
-                navaPendingAuthUrl = "";
-                return value;
-            }
-        }
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        Uri uri = intent == null ? null : intent.getData();
-        if (!isNavaAuthUri(uri)) return;
-        final String url = uri.toString();
-        synchronized (this) { navaPendingAuthUrl = url; }
-        if (bridge != null && bridge.getWebView() != null) {
-            final String encoded = JSONObject.quote(url);
-            WebView webView = bridge.getWebView();
-            webView.post(() -> webView.evaluateJavascript(
-                "window.dispatchEvent(new CustomEvent('nava-auth-url',{detail:" + encoded + "}))", null
-            ));
-        }
-    }
-`;
-  const finalClose = activity.lastIndexOf("}");
-  if (finalClose < 0) throw new Error("Could not locate MainActivity class end.");
-  activity = activity.slice(0, finalClose) + nativeMethods + "\n" + activity.slice(finalClose);
   await writeFile(activityPath, activity, "utf8");
 }
 
-const manifestPath = resolve(root, 'android/app/src/main/AndroidManifest.xml');
-let manifest = await readFile(manifestPath, "utf8");
-if (!manifest.includes('android:scheme="navaai"')) {
-  const marker = 'android:name=".MainActivity"';
-  const markerAt = manifest.indexOf(marker);
-  if (markerAt < 0) throw new Error("Could not locate MainActivity in AndroidManifest.xml.");
-  const activityStart = manifest.lastIndexOf("<activity", markerAt);
-  const activityTagEnd = manifest.indexOf(">", markerAt);
-  if (activityStart < 0 || activityTagEnd < 0) throw new Error("Could not locate MainActivity tag.");
-  let activityTag = manifest.slice(activityStart, activityTagEnd + 1);
-  if (!activityTag.includes("android:exported=")) activityTag = activityTag.slice(0, -1) + ' android:exported="true">';
-  if (!activityTag.includes("android:launchMode=")) activityTag = activityTag.slice(0, -1) + ' android:launchMode="singleTask">';
-  manifest = manifest.slice(0, activityStart) + activityTag + manifest.slice(activityTagEnd + 1);
-  const closeAt = manifest.indexOf("</activity>", activityStart);
-  if (closeAt < 0) throw new Error("Could not locate MainActivity closing tag.");
-  const filter = `
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="navaai" android:host="auth" android:path="/callback" />
-            </intent-filter>
-  `;
-  manifest = manifest.slice(0, closeAt) + filter + manifest.slice(closeAt);
-  await writeFile(manifestPath, manifest, "utf8");
-}
 const manifestPath = resolve(root, 'android/app/src/main/AndroidManifest.xml');
 let manifest = await readFile(manifestPath, "utf8");
 if (!manifest.includes('android:scheme="navaai"')) {
