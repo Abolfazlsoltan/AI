@@ -2,7 +2,7 @@ import { getAllChats, getChat, putChat, removeChat, getSettings, putSettings, cl
 import { listGeminiModels, streamGemini } from "./gemini.js";
 import { gateway, session, signIn, signUp, signOut, currentUser, syncPull, syncPush, reportEvent } from "./cloud.js";
 const $ = (s) => document.querySelector(s);
-const APP_VERSION = "1.4.0";
+const APP_VERSION = "1.4.1";
 const LATEST_RELEASE_API = "https://api.github.com/repos/Abolfazlsoltan/AI/releases/tags/android-latest";
 const defaults = {provider:"abliterated",temperature:.7,thinking:false,reasoningEffort:"medium",systemPrompt:"تو یک دستیار هوشمند، دقیق، صمیمی و قابل‌اعتماد هستی. به زبان کاربر پاسخ بده. پاسخ‌ها را روشن و کاربردی بنویس و اگر مطمئن نیستی صادقانه بگو.",theme:"dark",cloudSync:true};
 const state={chats:[],activeId:null,chat:null,settings:{},attachments:[],editingMessageId:null,controller:null,webSearch:false,webllm:null,webllmModel:null,puterPromise:null,recognition:null,streaming:false};
