@@ -1,8 +1,8 @@
 {
   "app": "Nava AI",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "minimumVersion": "1.3.0",
   "apkUrl": "https://github.com/Abolfazlsoltan/AI/releases/download/android-latest/Nava-AI.apk",
   "releaseUrl": "https://github.com/Abolfazlsoltan/AI/releases/latest",
-  "notes": "درگاه ابری امن، همگام‌سازی تاریخچه و فایل‌ها، ارجاع تخصصی برای PDF/تصویر و جستجوی وب، تولید تصویر، داشبورد مدیریت و تشخیص خطا."
+  "notes": "جداسازی کامل حساب‌ها و زیرساخت ابری NavaAI از MarketPilot-Lab، همراه با تأیید ایمیل و مدیریت مستقل."
 }
