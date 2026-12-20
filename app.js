@@ -449,7 +449,7 @@ const TEXT_FILE_EXTENSIONS=/\.(txt|md|markdown|csv|json|html|htm|css|js|mjs|ts|t
 function fileRead(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(new Error("خواندن فایل ناموفق بود."));r.onload=()=>resolve({text:String(r.result||"")});r.readAsText(file);});}
 async function filesSelected(e){
  for(const f of [...(e.target.files||[])]){
-  if(f.size>20*1024*1024){toast("حداکثر حجم فایل ۲۰ مگابایت است: "+f.name,true);continue;}
+  if(f.size>18*1024*1024){toast("حداکثر حجم فایل ۱۸ مگابایت است: "+f.name,true);continue;}
   try{const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("خواندن فایل ناموفق بود."));reader.readAsDataURL(f);});const item={id:uid(),name:f.name,mimeType:f.type||"application/octet-stream",dataUrl};if(f.type.startsWith("text/")||TEXT_FILE_EXTENSIONS.test(f.name))item.text=(await fileRead(f)).text;state.attachments.push(item);}
   catch(error){toast(error.message||"خواندن فایل ناموفق بود.",true);}
  }
