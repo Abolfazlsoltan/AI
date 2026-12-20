@@ -12,7 +12,28 @@ export async function gateway(action,payload={}){
 export async function signIn(email,password){return supabase.auth.signInWithPassword({email,password});}
 export async function signUp(email,password){return supabase.auth.signUp({email,password});}
 export async function signOut(){return supabase.auth.signOut();}
-export async function syncPull(){const r=await gateway("sync-pull");return (await r.json()).conversations||[];}
-export async function syncPush(conversation){const r=await gateway("sync-push",{conversation});return r.json();}
+async function hydrateConversation(conversation){
+ const user=await currentUser();
+ for(const message of conversation.messages||[])for(const attachment of message.attachments||[]){
+  if(attachment.storagePath&&!attachment.dataUrl){const {data,error}=await supabase.storage.from("nava-files").download(attachment.storagePath);if(!error&&data){attachment.dataUrl=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(data);});}}
+ }
+ return conversation;
+}
+export async function syncPull(){
+ const r=await gateway("sync-pull"),rows=(await r.json()).conversations||[];
+ const output=[];for(const row of rows){if(row.payload)output.push({...row,payload:await hydrateConversation(row.payload)});}return output;
+}
+export async function syncPush(conversation){
+ const user=await currentUser();if(!user)return null;
+ const copy=structuredClone(conversation);
+ for(const message of copy.messages||[])for(const attachment of message.attachments||[]){
+  if(attachment.dataUrl&&String(attachment.dataUrl).startsWith("data:")){
+   const response=await fetch(attachment.dataUrl),blob=await response.blob(),path=user.id+"/"+copy.id+"/"+attachment.id;
+   const {error}=await supabase.storage.from("nava-files").upload(path,blob,{upsert:true,contentType:attachment.mimeType||blob.type});
+   if(error)throw error;attachment.storagePath=path;delete attachment.dataUrl;
+  }
+ }
+ const r=await gateway("sync-push",{conversation:copy});return r.json();
+}
 export async function reportEvent(record){try{const r=await gateway("event",record);return r.json();}catch{return null;}}
 export async function currentUser(){const {data}=await supabase.auth.getUser();return data.user||null;}
