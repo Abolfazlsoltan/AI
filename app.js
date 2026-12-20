@@ -473,6 +473,24 @@ async function filesSelected(e){
  e.target.value="";drawAttachments();scheduleDraftSave();
 }
 function voice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.",true);return;}if(state.recognition){state.recognition.stop();return;}const r=new SR();r.lang="fa-IR";r.interimResults=true;r.onresult=e=>{let v="";for(let i=e.resultIndex;i<e.results.length;i++)v+=e.results[i][0].transcript;$("#prompt-input").value=v;resizePrompt();scheduleDraftSave();};r.onerror=()=>toast("دسترسی به میکروفون ممکن نشد.",true);r.onend=()=>{$("#voice-button").classList.remove("recording");state.recognition=null;};state.recognition=r;$("#voice-button").classList.add("recording");try{r.start();}catch{state.recognition=null;$("#voice-button").classList.remove("recording");}}
+async function refreshCloudStatus(){
+ const el=$("#cloud-status");if(!el)return;
+ try{const user=await currentUser();if(!user){el.textContent="وارد نشده‌ای؛ تاریخچه فقط روی همین دستگاه ذخیره می‌شود.";return;}
+ const result=await gateway("config-get");el.textContent="متصل: "+user.email+" · "+(result.admin?"مدیر":"کاربر");}
+ catch(error){el.textContent="اتصال ابری: "+error.message;}
+}
+async function cloudAuth(mode){
+ const email=$("#cloud-email").value.trim(),password=$("#cloud-password").value;
+ if(!email||password.length<8){toast("ایمیل و گذرواژهٔ حداقل ۸ نویسه را وارد کن.",true);return;}
+ try{
+  const result=mode==="signup"?await signUp(email,password):await signIn(email,password);
+  if(result.error)throw result.error;
+  if(mode==="signup"&&!result.data.session){toast("حساب ساخته شد؛ ایمیل را برای تأیید بررسی کن.");return;}
+  await refreshCloudStatus();
+  const remote=await syncPull();for(const row of remote){const local=await getChat(row.id);if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);}
+  state.chats=await getAllChats();historyUI();toast("حساب و همگام‌سازی آماده است.");
+ }catch(error){toast(error.message||"ورود ناموفق بود.",true);}
+}
 async function init(){
  state.settings={...defaults,...await getSettings(),provider:"abliterated"};state.webSearch=!!state.settings.webSearch;applyTheme(state.settings.theme);state.chats=await getAllChats();
  try{const cloudChats=await syncPull();for(const row of cloudChats){const local=await getChat(row.id);if(!local||new Date(row.updated_at).getTime()>(local.updatedAt||0))await putChat(row.payload);}state.chats=await getAllChats();}catch{}
@@ -514,6 +532,10 @@ $("#top-settings").addEventListener("click",()=>openSettings());$("#close-settin
 $("#settings-dialog").addEventListener("click",e=>{if(e.target===$("#settings-dialog"))closeSettings();});
 document.querySelectorAll(".settings-tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
 $("#check-updates").addEventListener("click",()=>checkForUpdates(false));
+$("#cloud-signin")?.addEventListener("click",()=>cloudAuth("signin"));
+$("#cloud-signup")?.addEventListener("click",()=>cloudAuth("signup"));
+$("#cloud-signout")?.addEventListener("click",async()=>{await signOut();await refreshCloudStatus();toast("از حساب خارج شدی.");});
+
 $("#open-update-release").addEventListener("click",()=>{const url=$("#open-update-release").dataset.url||"https://github.com/Abolfazlsoltan/AI/releases/latest";window.open(url,"_blank","noopener");});
 $("#provider-select").addEventListener("change",providerOptions);$("#connection-mode").addEventListener("change",connectionModeOptions);$("#api-key").addEventListener("input",connectionModeOptions);
 $("#refresh-models").addEventListener("click",fetchModels);$("#test-connection").addEventListener("click",testConnection);$("#save-settings").addEventListener("click",saveSettings);$("#puter-sign-in").addEventListener("click",signInPuter);
