@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-export const SUPABASE_URL="https://zpppzodawvttgvcxlher.supabase.co";
-export const SUPABASE_KEY="sb_publishable_xKo_OFkSXLChcvDppk7qHA_3P2pSOHR";
+export const SUPABASE_URL="https://qxalkfzawpgufxahzsyf.supabase.co";
+export const SUPABASE_KEY="sb_publishable_poOemXGju5fd50Yku7oRHQ_Ute9I2l5";
 export const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 export async function session(){const {data}=await supabase.auth.getSession();return data.session||null;}
 export async function gateway(action,payload={}){
