@@ -39,6 +39,7 @@ const getConfig = async () => {
   return (await r.json())[0] || { config: {}, revision: 1 };
 };
 const secret = (name: string) => rpc("nava_read_secret", { p_name: name });
+const quota = (user: string, bucket: string, limit: number, windowSeconds: number) => rpc("nava_consume_quota", { p_user: user, p_bucket: bucket, p_limit: limit, p_window_seconds: windowSeconds });
 const readBody = async (req: Request) => {
   const raw = await req.text();
   if (new TextEncoder().encode(raw).byteLength > 25 * 1024 * 1024) throw new Error("Request too large (25 MB max)");
@@ -127,6 +128,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "models") return json({ primary: config.primary, delegation: config.delegation, image: config.image, webSearch: config.webSearch, capabilities: { primary: ["text","reasoning"], specialist: ["web-search","pdf","image-understanding","image-generation"], collaboration: true } });
     if (action === "image-generate") {
+      if (!(await quota(user.id, "image", 5, 3600))) return json({ error: "سهمیهٔ تولید تصویر موقتاً پر شده است؛ یک ساعت دیگر دوباره امتحان کن." }, 429);
       const key = await secret("OPENAI_API_KEY").catch(() => null);
       if (!key) return json({ error: "Image provider is not configured in the admin panel" }, 503);
       const prompt = String(input.prompt || "").slice(0, 4000);
@@ -139,6 +141,7 @@ Deno.serve(async (req: Request) => {
       return json({ data: data.data, model, traceId });
     }
     if (action === "chat") {
+      if (!(await quota(user.id, "chat", 60, 60))) return json({ error: "تعداد درخواست‌ها زیاد است؛ کمی صبر کن." }, 429);
       const messages = Array.isArray(input.messages) ? input.messages.slice(-30) : [];
       const last = messages.filter((m: any) => m.role === "user").at(-1);
       const wantsSearch = !!input.webSearch || !!config.webSearch?.forceSearch;
